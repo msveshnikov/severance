@@ -6,7 +6,7 @@ class_name Actor
 signal arrived
 
 const BLOB := preload("res://assets/ui/blob.png")
-const SPEEDS := {"walk": 1.362, "run": 3.165, "sneak": 0.955}   # assets/characters/anim_speeds.json
+const SPEEDS := {"walk": 1.332, "run": 3.048, "sneak": 0.933}   # assets/characters/anim_speeds.json
 
 var id := ""
 var level: Level

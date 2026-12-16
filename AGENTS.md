@@ -27,13 +27,19 @@ python tools/make_textures.py                       # numpy-painted floors/walls
 B="/c/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 cd blender/scripts
 "$B" -b --factory-startup -P build_props.py         # 71 props -> assets/props/*.gltf + props_info.json (~3 min)
-"$B" -b --factory-startup -P build_characters.py    # 11 humans + goat, 19 anims, UI portraits (~4 min)
+"$B" -b --factory-startup -P build_characters_tripo.py  # 11 humans + goat from Tripo models, 19 anims, portraits (~5 min)
 "$B" -b --factory-startup -P build_world.py         # levels from office_plan.py -> assets/levels + map images
 cd ../..
 python tools/make_audio.py                          # music + sfx -> assets/audio (~20 s)
 python tools/make_ui.py                             # icon, splash, digit atlas, blob shadow
 ```
-Flags: `build_props.py -- --only terminal,desk_pod --no-render`, `build_characters.py -- --only mark,goat`,
+Characters: detailed models made in Tripo Studio (MCP server `tripo`, OAuth) from text prompts, rigged by Tripo
+(mixamo bones) and exported at 1024 px to `blender/tripo/src/<name>.glb`. `build_characters_tripo.py` turns them to
+face -Y, poses arms down / legs straight, merges Tripo's weights onto our 21 bones and reuses the animation library
+of `build_characters.py` (the old procedural humans, kept for reference; don't run it, it would overwrite the new
+models). The goat gets our GOAT_BONES rig with distance weights (Tripo's quadruped rig was asymmetric).
+Flags: `build_props.py -- --only terminal,desk_pod --no-render`, `build_characters_tripo.py -- --only mark,goat`
+(`--portraits` re-renders only the UI portraits),
 `build_world.py -- --only severed`. The floor plans (rooms, doors, props, markers, patrol routes) are data in
 `blender/scripts/office_plan.py` — edit there, rebuild the world, and the game picks it up.
 
