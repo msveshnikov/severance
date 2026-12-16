@@ -38,11 +38,14 @@ func _ready() -> void:
 	UiKit.full(card_lbl)
 	card.add_child(card_lbl)
 	panel = UiKit.panel(Color(0.95, 0.96, 0.93, 0.97), 16, 3, UiKit.C_NAVY)
+	# the panel must not swallow taps: a tap anywhere (the text box included) goes to _gui_input below
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(panel)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
 	panel.add_child(h)
 	var pf := PanelContainer.new()
+	pf.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pf.add_theme_stylebox_override("panel", UiKit.sb(Color(0.12, 0.2, 0.22), 12, 0, Color.TRANSPARENT, 0))
 	portrait = UiKit.portrait("mark", 128)
 	pf.add_child(portrait)
@@ -64,8 +67,8 @@ func _ready() -> void:
 	choices = HBoxContainer.new()
 	choices.add_theme_constant_override("separation", 12)
 	v.add_child(choices)
-	cont_lbl = UiKit.label("▼", 16, UiKit.C_NAVY, false, HORIZONTAL_ALIGNMENT_RIGHT)
-	cont_lbl.text = ">>"
+	cont_lbl = UiKit.label("", 18, UiKit.C_NAVY, true, HORIZONTAL_ALIGNMENT_RIGHT)
+	cont_lbl.text = Game.t("dlg_next")
 	v.add_child(cont_lbl)
 	h.add_child(v)
 	resized.connect(_layout)
@@ -158,6 +161,10 @@ func _process(delta: float) -> void:
 		text_lbl.visible_characters = int(_typing)
 		if text_lbl.visible_characters >= _full:
 			text_lbl.visible_characters = -1
+	if cont_lbl.visible:
+		var typed := text_lbl.visible_characters == -1 or text_lbl.visible_characters >= _full
+		cont_lbl.text = Game.t("dlg_next")
+		cont_lbl.modulate.a = (0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.008)) if typed else 0.25
 	if _auto > 0.0:
 		_auto -= delta
 		if _auto <= 0.0:

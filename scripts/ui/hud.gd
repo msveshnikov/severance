@@ -53,7 +53,9 @@ func _ready() -> void:
 	UiKit.place(bp, Control.PRESET_TOP_LEFT, Vector2(14, 12), Vector2(250, 0))
 	# --- directive card (top-centre)
 	card = UiKit.panel(Color(0.93, 0.94, 0.91, 0.93), 12, 2, UiKit.C_NAVY)
-	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	# taps go through the card to the floor (targets near the top of the screen sit under it);
+	# the directive archive is in the pause menu
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var cv := VBoxContainer.new()
 	cv.add_theme_constant_override("separation", 2)
 	card_head = UiKit.label("", 13, UiKit.C_NAVY, true)

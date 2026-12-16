@@ -5,6 +5,7 @@ extends RefCounted
 const EN := {
 	# --- menus
 	"title": "SEVERANCE", "subtitle": "LUMON OFFICE",
+	"dlg_next": "NEXT  ▸", "go_target": "GO TO GOAL  ▸",
 	"new_game": "NEW GAME", "continue": "CONTINUE", "settings": "SETTINGS", "quit": "QUIT", "resume": "RESUME",
 	"archive": "DIRECTIVES", "map": "MAP", "to_title": "MAIN MENU", "back": "BACK", "close": "CLOSE",
 	"language": "Language", "music": "Music", "sounds": "Sounds", "quality": "Graphics",
@@ -116,6 +117,7 @@ const EN := {
 
 const RU := {
 	"title": "РАЗДЕЛЕНИЕ", "subtitle": "ОФИС LUMON",
+	"dlg_next": "ДАЛЕЕ  ▸", "go_target": "К ЦЕЛИ  ▸",
 	"new_game": "НОВАЯ ИГРА", "continue": "ПРОДОЛЖИТЬ", "settings": "НАСТРОЙКИ", "quit": "ВЫХОД", "resume": "ПРОДОЛЖИТЬ",
 	"archive": "ДИРЕКТИВЫ", "map": "КАРТА", "to_title": "ГЛАВНОЕ МЕНЮ", "back": "НАЗАД", "close": "ЗАКРЫТЬ",
 	"language": "Язык", "music": "Музыка", "sounds": "Звуки", "quality": "Графика",

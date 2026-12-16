@@ -71,6 +71,20 @@ G="/c/Users/msves/OneDrive/Рабочий стол/Godot_v4.7.2-stable_win64.exe
 Check the last line of `renders/autotest.log`: `AUTOTEST DONE fails=0 quota=100 finished=true`.
 Other flags: `--fresh` (ignore the save), `--lang en|ru`.
 
+The autotest teleports and calls the story directly, and minigames solve themselves, so it proves the story
+logic, not that a person can play it. **The playtest is the real check** (`scripts/playtest.gd`): it plays the
+whole game with touch events only, like a phone (mouse emulated from touch): taps NEW GAME, follows the objective
+ring/arrow by tapping the floor along corridors, taps people and objects, taps through every dialogue on the text
+box, switches innies via the glowing portrait, and plays each minigame through its own buttons in real time.
+```
+"$G" --path . --resolution 1600x720 -- --playtest --fresh --mobile --lang ru      # ~15-20 min, whole game
+"$G" --path . --resolution 1600x720 --rendering-method gl_compatibility -- --playtest --fresh --mobile --upto 4
+```
+Check the last line of `renders/playtest.log`: `PLAYTEST DONE fails=0 ... finished=true`; `NOTE` lines list
+UX trouble (targets under the HUD, taps that got stuck, catches). Screenshots: `renders/playtest/`.
+`--playtest` never writes the save file; `--mobile` makes the game behave as on a phone (bigger tap radius,
+closer camera, touch hints).
+
 ## Build and deploy
 
 The Web preset `html/head_include` carries the site's Google Analytics tag (G-131M8E1FZ2, the same as the old Cordova page) plus SEO/OG meta; keep it. `og.jpg` (1200x630) is uploaded next to index.html.

@@ -96,13 +96,13 @@ class Compunction extends Minigame:
 			hits += 1
 			Sfx.play("good", 0.8)
 			flash_info(Game.t("comp_good"), UiKit.C_TEAL)
-			zone_w = maxf(0.1, zone_w * 0.8)
-			spd *= 1.15
+			# gentle ramp: phones add ~50-80 ms of touch latency
+			zone_w = maxf(0.18, zone_w * 0.9)
+			spd *= 1.06
 			zone_c = randf_range(0.2, 0.8)
 			if hits >= need:
 				finish(true)
 		else:
-			hits = maxi(0, hits - 1)
 			Sfx.play("wrong", 0.8)
 			flash_info(Game.t("comp_again"))
 		_update()
@@ -414,13 +414,15 @@ class Goats extends Minigame:
 	func autosolve() -> void:
 		for g in goats:
 			g["fed"] = need
-		_tap(0)
+		_refresh()
+		finish(true)
 
 
 # =============================================================================== Keypad
 class Keypad extends Minigame:
 	var entry := ""
 	var disp: Label
+	var hint_lbl: Label
 
 	func _init(a: Dictionary = {}) -> void:
 		super(a)
@@ -432,7 +434,8 @@ class Keypad extends Minigame:
 		UiKit.full(v)
 		v.add_theme_constant_override("separation", 10)
 		body.add_child(v)
-		v.add_child(UiKit.label(Game.t("kp_hint"), 17, Color(0.85, 0.95, 0.9), true, HORIZONTAL_ALIGNMENT_CENTER))
+		hint_lbl = UiKit.label(Game.t("kp_hint"), 17, Color(0.85, 0.95, 0.9), true, HORIZONTAL_ALIGNMENT_CENTER)
+		v.add_child(hint_lbl)
 		disp = UiKit.label("_ _ _ _", 48, UiKit.C_TEAL, true, HORIZONTAL_ALIGNMENT_CENTER)
 		v.add_child(disp)
 		var g := GridContainer.new()
@@ -461,6 +464,8 @@ class Keypad extends Minigame:
 				return
 			disp.text = Game.t("kp_denied")
 			Sfx.play("wrong", 0.9)
+			if hint_lbl:
+				hint_lbl.text = Game.t("kp_note", {"code": Game.code})
 			shake(disp)
 			entry = ""
 			await get_tree().create_timer(0.8).timeout

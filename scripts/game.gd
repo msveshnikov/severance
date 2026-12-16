@@ -52,6 +52,8 @@ func _ready() -> void:
 	is_web = OS.has_feature("web")
 	is_mobile = OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 	_parse_args()
+	if args.has("mobile"):
+		is_mobile = true
 	var os_lang := OS.get_locale_language()
 	lang = "ru" if os_lang in ["ru", "uk", "be", "kk"] else "en"
 	if not args.has("fresh"):
@@ -177,7 +179,7 @@ func has_save() -> bool:
 
 
 func save_game() -> void:
-	if autotest and not args.has("save"):
+	if (autotest or args.has("playtest")) and not args.has("save"):
 		return
 	var d := {
 		"v": SAVE_VERSION, "directive": directive, "step": step, "quota": quota, "flags": flags, "items": items,

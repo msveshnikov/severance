@@ -30,6 +30,7 @@ var mg_layer: CanvasLayer
 var menu_layer: CanvasLayer
 var hud_layer: CanvasLayer
 var marker: MeshInstance3D
+var goal_ring: MeshInstance3D
 var fill_lights: Array[Light3D] = []
 var party_lights: Array[Light3D] = []
 
@@ -66,6 +67,11 @@ func _ready() -> void:
 	show_title()
 	if Game.autotest:
 		_autotest()
+	elif Game.args.has("playtest"):
+		var pt := preload("res://scripts/playtest.gd").new()
+		pt.main = self
+		add_child(pt)
+		pt.run()
 
 
 # ------------------------------------------------------------------ setup
@@ -127,6 +133,26 @@ func _build_world() -> void:
 	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	marker.visible = false
 	world.add_child(marker)
+	if Game.is_mobile:
+		marker.scale = Vector3.ONE * 1.5
+		zoom = 10.5
+		zoom_target = 10.5
+	# pulsing ring on the floor under the current objective
+	goal_ring = MeshInstance3D.new()
+	var tr := TorusMesh.new()
+	tr.inner_radius = 0.52
+	tr.outer_radius = 0.64
+	tr.rings = 24
+	goal_ring.mesh = tr
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(0.45, 0.95, 0.82, 0.85)
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.no_depth_test = true
+	goal_ring.material_override = gm
+	goal_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	goal_ring.visible = false
+	world.add_child(goal_ring)
 
 
 func _place_cam() -> void:
@@ -484,7 +510,7 @@ func _on_lang() -> void:
 
 
 func ui_busy() -> bool:
-	return dlg.active or mg_open != null or menu != null or state != "play"
+	return dlg.active or mg_open != null or menu != null or state != "play" or (story != null and story.acting)
 
 
 # ------------------------------------------------------------------ services for Story
@@ -713,7 +739,8 @@ func _input(e: InputEvent) -> void:
 
 func _pick(sp: Vector2) -> Dictionary:
 	var best := {}
-	var bd := 46.0
+	var touch_k := 1.6 if Game.is_mobile else 1.0
+	var bd := 46.0 * (1.25 if Game.is_mobile else 1.0)
 	for key in actors:
 		var a: Actor = actors[key]
 		if key == Game.active or a.has_meta("statue"):
@@ -721,9 +748,18 @@ func _pick(sp: Vector2) -> Dictionary:
 		var f := cam.unproject_position(a.global_position + Vector3(0, 0.2, 0))
 		var h := cam.unproject_position(a.global_position + Vector3(0, 1.6 if a.id != "goat" else 0.5, 0))
 		var d := Geometry2D.get_closest_point_to_segment(sp, f, h).distance_to(sp)
+		# a co-worker innie switches the player only on a direct hit: a tap on the floor beside them walks
+		if key in Game.unlocked and d > 20.0:
+			continue
 		if d < bd:
 			bd = d
 			best = {"kind": "actor", "id": key}
+	# the current objective wins over whoever stands next to it (Burt in front of his desk, etc.)
+	var s := story.cur_step()
+	if s.get("k") in ["use", "level"] and level.interactables.has(s["id"]) and best.get("id", "") != s.get("who", ""):
+		var c := cam.unproject_position(level.interactables[s["id"]]["pos"] + Vector3(0, 0.6, 0))
+		if c.distance_to(sp) < 60.0 * touch_k:
+			return {"kind": "use", "id": s["id"]}
 	if best.is_empty():
 		bd = 52.0
 		for id in level.interactables:
@@ -840,11 +876,63 @@ func _nearest_action() -> Dictionary:
 	return best
 
 
+func goal_innie() -> String:
+	## the innie the objective needs now ("" = the current one will do)
+	var s := story.cur_step()
+	if s.get("k") == "otc" and not story.otc_held.is_empty():
+		if story.otc_held.values().has(Game.active):
+			for id in Game.unlocked:
+				if not story.otc_held.values().has(id):
+					return id
+		return ""
+	var need := story.needed_innie()
+	return need if need != Game.active else ""
+
+
+func go_to_goal() -> void:
+	## walk to the current objective and act on it (the GO TO GOAL button)
+	if ui_busy() or Game.finished:
+		return
+	var p := player()
+	if p == null or p.busy:
+		return
+	var need := goal_innie()
+	if need != "":
+		set_active(need)
+		return
+	var s := story.cur_step()
+	match s.get("k"):
+		"talk":
+			if actors.has(s["who"]):
+				_go_talk(s["who"])
+		"dance":
+			_go_talk("milchick")
+		"use", "level":
+			if level.interactables.has(s["id"]):
+				_go_use(s["id"])
+		"collect":
+			var best := ""
+			var bd := 1e9
+			for i in s["ids"]:
+				if level.interactables.has(i):
+					var d: float = p.global_position.distance_to(level.interactables[i]["pos"])
+					if d < bd:
+						bd = d
+						best = i
+			if best != "":
+				_go_use(best)
+		"otc":
+			var id := "otc_b" if story.otc_held.has("otc_a") else "otc_a"
+			if level.interactables.has(id):
+				_go_use(id)
+
+
 func _use_nearest() -> void:
 	if ui_busy():
 		return
 	var n := _nearest_action()
-	if n.is_empty():
+	if n.is_empty() or goal_innie() != "":
+		go_to_goal()
 		return
 	if n["kind"] == "use":
 		_go_use(n["id"])
@@ -935,8 +1023,14 @@ func _process(delta: float) -> void:
 	# USE button + objective marker
 	if not ui_busy():
 		var n := _nearest_action()
-		if n.is_empty():
-			hud.set_use("")
+		var gi := goal_innie()
+		if gi != "" and gi in Game.unlocked:
+			hud.set_use("⇄  " + Game.char_name(gi))
+		elif n.is_empty():
+			if story.target_pos() != null and not (p.moving() and not pending.is_empty()):
+				hud.set_use(Game.t("go_target"))
+			else:
+				hud.set_use("")
 		elif n["kind"] == "use":
 			hud.set_use(story.label_for(n["id"]))
 		else:
@@ -949,6 +1043,10 @@ func _process(delta: float) -> void:
 		marker.visible = true
 		marker.position = tp + Vector3(0, 2.6 + sin(Time.get_ticks_msec() * 0.004) * 0.15, 0)
 		marker.rotation.y += delta * 2.0
+		goal_ring.visible = true
+		goal_ring.position = Vector3(tp.x, 0.06, tp.z)
+		var pulse := 1.0 + 0.18 * sin(Time.get_ticks_msec() * 0.006)
+		goal_ring.scale = Vector3(pulse, 0.08, pulse)
 		var sp := cam.unproject_position(marker.position)
 		var vr := get_viewport().get_visible_rect().size
 		var off := sp.x < 0 or sp.y < 0 or sp.x > vr.x or sp.y > vr.y
@@ -956,6 +1054,7 @@ func _process(delta: float) -> void:
 		hud.arrow_target = sp
 	else:
 		marker.visible = false
+		goal_ring.visible = false
 		hud.arrow_on = false
 	# party lights
 	for l in party_lights:

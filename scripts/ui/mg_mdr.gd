@@ -16,6 +16,7 @@ var refined := 0
 var time_left := -1.0
 var file_name := ""
 var hint_lbl: Label
+var idle_t := 0.0          # seconds without a correct refine: then one group glows as a hint
 
 
 func _build() -> void:
@@ -143,6 +144,7 @@ func _on_bin(tmp: String) -> void:
 	if g["temper"] == tmp:
 		g["done"] = true
 		refined += 1
+		idle_t = 0.0
 		field.fly(g["cells"], bins[tmp].get_global_rect().get_center(), UiKit.TEMPER_COL[tmp])
 		Sfx.play("refine", 0.8, randf_range(0.95, 1.08))
 		selected = -1
@@ -159,7 +161,18 @@ func _on_bin(tmp: String) -> void:
 		selected = -1
 
 
+func hint_group() -> int:
+	## after ~10 s without progress, show where one group hides (people on phones have no hover lens)
+	if idle_t < 10.0 or finished:
+		return -1
+	for gi in groups.size():
+		if not groups[gi]["done"]:
+			return gi
+	return -1
+
+
 func _tick(delta: float) -> void:
+	idle_t += delta
 	if time_left > 0.0 and not finished:
 		time_left -= delta
 		if int(time_left + delta) != int(time_left):
@@ -281,6 +294,10 @@ class NumberField extends Control:
 				if g == mg.selected:
 					col = Color(1, 1, 1)
 					sc *= 1.25
+				elif g == mg.hint_group():
+					var hk := 0.5 + 0.5 * sin(t * 6.0)
+					col = col.lerp(Color(1, 0.95, 0.6), 0.7 * hk)
+					sc *= 1.0 + 0.25 * hk
 			var s := str(vals[i])
 			var fsz := maxi(4, int(fs * sc))
 			var tw := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x

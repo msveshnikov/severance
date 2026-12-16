@@ -17,6 +17,23 @@ var otc_held := {}        # "otc_a"/"otc_b" -> innie id
 var mde_on := false
 var idle_timers := {}
 var _caught_lock := false
+var acting := false       # a talk/use is running (sitting down, dialogue, minigame): ignore repeat taps
+
+
+func on_talk(npc: String) -> void:
+	if acting:
+		return
+	acting = true
+	await _on_talk(npc)
+	acting = false
+
+
+func on_use(id: String) -> void:
+	if acting:
+		return
+	acting = true
+	await _on_use(id)
+	acting = false
 
 
 func dir() -> Dictionary:
@@ -298,7 +315,7 @@ func _wrong_innie(who: String) -> bool:
 	return false
 
 
-func on_talk(npc: String) -> void:
+func _on_talk(npc: String) -> void:
 	var p: Actor = main.player()
 	var s := cur_step()
 	if not Game.finished and s.get("k") == "talk" and s.get("who") == npc:
@@ -337,7 +354,7 @@ func _face_pair(p: Actor, npc: String) -> void:
 		pass
 
 
-func on_use(id: String) -> void:
+func _on_use(id: String) -> void:
 	var p: Actor = main.player()
 	var it: Dictionary = level.interactables.get(id, {})
 	if it.is_empty():

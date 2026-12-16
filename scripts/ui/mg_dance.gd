@@ -19,6 +19,7 @@ var combo := 0
 var judge_lbl: Label
 var flashes := [0.0, 0.0, 0.0, 0.0]
 var started := false
+var tries := 0
 
 
 func _init(a: Dictionary = {}) -> void:
@@ -89,7 +90,9 @@ func _tick(delta: float) -> void:
 	var score := int(100.0 * (perfect + good * 0.6) / maxf(total, 1))
 	info_lbl.text = Game.t("dn_score", {"n": score}) + ("  x%d" % combo if combo > 3 else "") + "   "
 	if not finished and now > notes[-1]["t"] + 1.0:
-		if score >= 55 or Game.autotest:
+		tries += 1
+		# 45% passes; after two tries Milchick takes the enthusiasm for the result
+		if score >= 45 or tries >= 2 or Game.autotest:
 			finish(true)
 		else:
 			flash_info(Game.t("dn_retry"))
@@ -136,9 +139,8 @@ func _judge(s: String, c: Color) -> void:
 
 
 func _lane_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed:
-		hit(clampi(int(e.position.x / lane_ctl.size.x * 4.0), 0, 3))
-	elif e is InputEventScreenTouch and e.pressed:
+	# touch arrives as an emulated mouse press too: handle only one of the two
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		hit(clampi(int(e.position.x / lane_ctl.size.x * 4.0), 0, 3))
 
 
