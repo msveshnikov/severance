@@ -89,6 +89,7 @@ closer camera, touch hints).
 ## Build and deploy
 
 The Web preset `html/head_include` carries the site's Google Analytics tag (G-131M8E1FZ2, the same as the old Cordova page) plus SEO/OG meta; keep it. `og.jpg` (1200x630) is uploaded next to index.html.
+The web page `<title>` comes from `config/name.web` in project.godot ("Severance MDR Game: Lumon Office — play free in browser", aimed at the "severance mdr game" query); `config/name` stays the Android/Windows app name. Web saves live in IndexedDB `/userfs`, so the web name can change without losing progress.
 
 
 ```
