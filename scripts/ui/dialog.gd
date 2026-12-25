@@ -1,7 +1,8 @@
 extends Control
 class_name DialogBox
 ## Bottom dialogue panel: portrait, name, typewriter text, optional choices. Lines are [speaker, text];
-## speaker "?" = choices "A|B", "" = a full-screen narration card.
+## speaker "?" = choices "A|B", "" = a full-screen narration card, "@" = the active innie on this shift,
+## "?who#flag" = a choice whose index is stored in Game.flags[flag] (later lines can depend on it).
 
 signal finished
 signal line_started(speaker: String)
@@ -12,7 +13,7 @@ var panel: PanelContainer
 var portrait: TextureRect
 var name_lbl: Label
 var text_lbl: RichTextLabel
-var choices: HBoxContainer
+var choices: BoxContainer
 var cont_lbl: Label
 var card: ColorRect
 var card_lbl: Label
@@ -64,7 +65,7 @@ func _ready() -> void:
 	text_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(text_lbl)
-	choices = HBoxContainer.new()
+	choices = BoxContainer.new()
 	choices.add_theme_constant_override("separation", 12)
 	v.add_child(choices)
 	cont_lbl = UiKit.label("", 18, UiKit.C_NAVY, true, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -89,10 +90,22 @@ func play(l: Array, vars: Dictionary = {}) -> void:
 	_next()
 
 
+func _holds(cond: String) -> bool:
+	var c := cond.split("=")
+	return str(int(Game.flags.get(c[0], 0))) == c[1]
+
+
+func _who(sp: String) -> String:
+	return Game.self_id(Game.active) if sp in ["", "@"] else sp
+
+
 func _next() -> void:
 	idx += 1
 	for c in choices.get_children():
 		c.queue_free()
+	# a line may depend on a choice made a moment ago in this very dialogue
+	while idx < lines.size() and lines[idx].size() > 2 and not _holds(lines[idx][2]):
+		idx += 1
 	if idx >= lines.size():
 		active = false
 		visible = false
@@ -115,13 +128,20 @@ func _next() -> void:
 	panel.visible = true
 	if sp.begins_with("?"):
 		# "?<id>": the player picks what <id> answers; plain "?" = the active innie answers
-		var who: String = sp.substr(1) if sp.length() > 1 else Game.active
+		var parts := sp.substr(1).split("#")
+		var who := _who(parts[0])
 		_show_speaker(who)
 		text_lbl.text = ""
 		cont_lbl.visible = false
-		for opt in tx.split("|"):
-			var b := UiKit.button(opt, 20, true)
+		var opts := tx.split("|")
+		var long := tx.length() > 60
+		choices.vertical = long
+		for oi in opts.size():
+			var opt: String = opts[oi]
+			var b := UiKit.button(opt, 18 if long else 20, true)
 			b.pressed.connect(func():
+				if parts.size() > 1:
+					Game.set_flag(parts[1], oi)
 				_show_speaker(who)
 				_type(opt)
 				for c in choices.get_children():
@@ -132,18 +152,21 @@ func _next() -> void:
 			_auto = 0.3
 		return
 	cont_lbl.visible = true
+	sp = _who(sp)
 	_show_speaker(sp)
 	_type(tx)
 	line_started.emit(sp)
-	Sfx.play("blip_" + ("lo" if sp in ["milchick", "burt", "graner", "irving", "mark", "kier"] else "hi"), 0.5)
+	Sfx.play("blip_" + ("lo" if sp.trim_prefix("n_") in ["milchick", "burt", "graner", "irving", "mark", "kier"] else "hi"), 0.5)
 	if Game.autotest:
 		_auto = 0.25
 
 
 func _show_speaker(sp: String) -> void:
 	name_lbl.text = Game.char_name(sp).to_upper()
-	var p := "res://assets/ui/portrait_%s.png" % sp
+	var p := "res://assets/ui/portrait_%s.png" % sp.trim_prefix("n_")
 	portrait.texture = load(p) if ResourceLoader.exists(p) else null
+	# the night selves: the same faces under another lamp
+	portrait.modulate = Color(0.62, 0.74, 1.0) if sp.begins_with("n_") else Color.WHITE
 
 
 func _type(tx: String) -> void:

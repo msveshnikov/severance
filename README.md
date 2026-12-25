@@ -17,7 +17,8 @@ pull the Overtime Contingency — and dance to Defiant Jazz. Play in the browser
 ## The game
 
 You play four innies of Macrodata Refinement — **Mark, Helly, Dylan and Irving** — and switch between them at any
-moment. Eighteen directives in three acts and a finale take you through the whole floor and below it:
+moment. Thirty-six directives in five acts and a finale, plus twelve optional requests, take you through the whole floor,
+below it, and into the hours nobody remembers:
 
 - **Macrodata Refinement**: find the scary numbers by how they move — Woe sinks, Frolic bounces, Dread trembles,
   Malice twitches — and sort them into the right bins.
@@ -25,6 +26,10 @@ moment. Eighteen directives in three acts and a finale take you through the whol
 - **Stealth**: carry contraband past Milchick's and Graner's vision cones; lift a keycard while Graner naps.
 - **Overtime Contingency**: two switches, far apart, held at the same moment — park one innie on a switch, swap,
   and send another to the second.
+- **The night shift**: somebody else uses your desks after five. Four new names, the same four chairs, a storage floor under
+  the testing floor, and a quota that goes down as fast as it goes up.
+- Mail sorting, fuse boxes, four tones, personnel records, a CCTV archive and torn paper to put back together.
+- **Requests** from the staff (gold marks) with small perks, and twelve lost handbook pages.
 - The **Music Dance Experience**: a four-lane rhythm game to a swing loop, with the whole department dancing.
 
 Tap or click to walk, tap people and objects to interact; on PC also WASD, E, Tab / 1–4, mouse wheel to zoom.
@@ -34,7 +39,7 @@ English and Russian.
 
 Made with Claude Code and the game-pipeline skill: no asset was made by hand.
 - **Blender, driven by Python** (`blender/scripts/`): 71 props, 12 rigged characters with 19 procedural animations,
-  and both floors built from the plans in `office_plan.py`.
+  and three floors built from the plans in `office_plan.py`.
 - **Godot 4.7** assembles each level at runtime from glTF + JSON, walks characters on an A* grid and melts walls
   between the camera and the player with a cutaway shader (`shaders/cutaway.gdshader`).
 - Music and sounds are synthesized by `tools/make_audio.py`; textures are painted by `tools/make_textures.py`.

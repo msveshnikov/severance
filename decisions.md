@@ -59,3 +59,18 @@
   eyes, lips, nose, jaw, sculpted hair, tailored clothes (lapels, collars, cuffs, buttons, pockets), hands with
   fingers. The designs stay original: colours from the old game's sprites, no attempt to copy the actors' likenesses,
   so no ChatGPT "look-alike" portraits either — portraits are rendered from the new models.
+
+## 3.0.0 (2026-12-25, "a real 2-3 hour game")
+
+- **An original storyline** on top of the old 18 directives: the refiners find traces of a night shift that uses their desks,
+  play as it (Act V) and learn that the two shifts undo each other's work. New names, texts, puzzles; nothing retold from the show.
+- **36 directives, 12 optional requests, 12 handbook pages**, a third floor (Stacks), a night version of the severed floor,
+  eight new minigames, and night refinement (no colours: only movement tells the temper).
+- **Bugs of 2.x fixed**: patrols doubled after Continue; the Overtime switches could lock an innie for good; no way back to the
+  goal from a wrong floor; a colleague next to a thing swallowed the click; the big button offered "sit at the terminal" instead
+  of GO TO GOAL; a locked door gave no answer.
+- **Saves**: directives are stored by id, so new ones can be inserted; 2.x saves are migrated (`Game._load_v1`).
+- **Clicks**: the directive's goal wins, then a request's goal, then whoever is nearest (`main._pick`).
+- **MSAA**: off on Android only (leak in Godot 4.7, godot#124258), 2x elsewhere.
+- **Length**: the bot needs 45 min of game time with instant reading and perfect puzzles; for a person that is an estimated
+  1.5 h (story only) to 2-2.5 h (everything). Not measured on real people yet.

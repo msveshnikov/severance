@@ -3,6 +3,7 @@ extends RefCounted
 
 const Dance := preload("res://scripts/ui/mg_dance.gd")
 const Mdr := preload("res://scripts/ui/mg_mdr.gd")
+const MgMore := preload("res://scripts/ui/mg_more.gd")
 
 
 static func make(kind: String, args: Dictionary) -> Minigame:
@@ -21,7 +22,7 @@ static func make(kind: String, args: Dictionary) -> Minigame:
 			return Keypad.new(args)
 		"dance":
 			return Dance.new(args)
-	return Minigame.new(args)
+	return MgMore.make(kind, args)
 
 
 # =============================================================================== Statement of Compunction
@@ -134,6 +135,7 @@ class Printer extends Minigame:
 	var holding := false
 	var band := 75.0
 	var prog := 0.0
+	var half := 11.0 if Game.perk("calm") else 8.0
 	var gauge: Control
 	var card: Control
 	var _tt := 0.0
@@ -171,7 +173,7 @@ class Printer extends Minigame:
 		temp = clampf(temp + vel * delta, 0.0, 110.0)
 		if temp <= 0.0:
 			vel = 0.0
-		if absf(temp - band) < 8.0:
+		if absf(temp - band) < half:
 			prog = minf(1.0, prog + delta * 0.11)
 			if randf() < delta * 6.0:
 				Sfx.play("print", 0.25, randf_range(0.9, 1.2))
@@ -194,8 +196,8 @@ class Printer extends Minigame:
 		var top := 10.0
 		var bot := s.y - 30
 		gauge.draw_rect(Rect2(x - 26, top, 52, bot - top), Color(0.1, 0.2, 0.18), true)
-		var yb := bot - (band + 8) / 110.0 * (bot - top)
-		var ye := bot - (band - 8) / 110.0 * (bot - top)
+		var yb := bot - (band + half) / 110.0 * (bot - top)
+		var ye := bot - (band - half) / 110.0 * (bot - top)
 		gauge.draw_rect(Rect2(x - 26, yb, 52, ye - yb), Color(0.35, 0.85, 0.5, 0.7), true)
 		var yt := bot - temp / 110.0 * (bot - top)
 		var col := Color(0.95, 0.4, 0.3) if temp > 95 else Color(1, 0.85, 0.5)

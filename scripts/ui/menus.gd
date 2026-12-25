@@ -173,9 +173,18 @@ static func settings(main) -> Control:
 
 
 # ------------------------------------------------------------------ archive
-static func archive(main) -> Control:
+static func archive(main, tab: String = "archive") -> Control:
+	## three tabs: directives, requests, handbook pages
 	var root := _overlay()
-	var v := _window(root, Game.t("archive"), 760, 640)
+	var v := _window(root, Game.t(tab), 800, 660)
+	var th := HBoxContainer.new()
+	th.alignment = BoxContainer.ALIGNMENT_CENTER
+	th.add_theme_constant_override("separation", 10)
+	v.add_child(th)
+	for k in ["archive", "requests", "pages"]:
+		var tb := UiKit.button(Game.t(k), 17, k == tab)
+		tb.pressed.connect(func(): main.open_archive(k))
+		th.add_child(tb)
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -184,32 +193,14 @@ static func archive(main) -> Control:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 8)
 	sc.add_child(list)
-	var act := 0
-	for i in Quests.LIST.size():
-		var d: Dictionary = Quests.LIST[i]
-		if d["act"] != act:
-			act = d["act"]
-			list.add_child(UiKit.label(Game.t("act%d" % act), 18, UiKit.C_NAVY, true))
-		var done: bool = i < Game.directive or Game.finished
-		var cur: bool = i == Game.directive and not Game.finished
-		var col := UiKit.C_INK if (done or cur) else Color(0.55, 0.6, 0.6)
-		var h := HBoxContainer.new()
-		var mark := UiKit.label("[x]" if done else ("[>]" if cur else "[ ]"), 18, UiKit.C_NAVY if cur else col, true)
-		h.add_child(mark)
-		var tv := VBoxContainer.new()
-		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var title := ("%02d  " % (i + 1)) + (Game.t("d%d_title" % i) if (done or cur) else "????????")
-		if d["who"] != "" and (done or cur):
-			title += "  ·  " + Game.char_name(d["who"])
-		tv.add_child(UiKit.label(title, 20, col))
-		if cur or done:
-			var dl := UiKit.label(Game.t("d%d_desc" % i), 15, Color(0.3, 0.38, 0.38))
-			dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			tv.add_child(dl)
-		h.add_child(tv)
-		list.add_child(h)
-	if Game.directive > 9 or Game.finished:
-		list.add_child(UiKit.label(Game.t("code_reminder", {"code": Game.code}), 20, UiKit.C_RED, true))
+	match tab:
+		"requests":
+			_requests(main, list)
+		"pages":
+			_pages(list)
+		_:
+			_directives(list, sc)
+	v.add_child(UiKit.label(main.story.stats_text(), 15, UiKit.C_NAVY, true, HORIZONTAL_ALIGNMENT_CENTER))
 	var bk := UiKit.button(Game.t("close"), 22)
 	bk.custom_minimum_size = Vector2(0, 54)
 	bk.pressed.connect(func(): main.close_menu())
@@ -217,8 +208,91 @@ static func archive(main) -> Control:
 	return root
 
 
+static func _entry(list: VBoxContainer, mark: String, title: String, desc: String, col: Color) -> void:
+	var h := HBoxContainer.new()
+	h.add_child(UiKit.label(mark, 18, col, true))
+	var tv := VBoxContainer.new()
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tl := UiKit.label(title, 20, col)
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tv.add_child(tl)
+	if desc != "":
+		var dl := UiKit.label(desc, 15, Color(0.3, 0.38, 0.38))
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tv.add_child(dl)
+	h.add_child(tv)
+	list.add_child(h)
+
+
+static func _directives(list: VBoxContainer, sc: ScrollContainer) -> void:
+	if main_code_known():
+		list.add_child(UiKit.label(Game.t("code_reminder", {"code": Game.code}), 20, UiKit.C_RED, true))
+	var act := 0
+	for i in Quests.LIST.size():
+		var d: Dictionary = Quests.LIST[i]
+		var done: bool = i < Game.directive or Game.finished
+		var cur: bool = i == Game.directive and not Game.finished
+		if d["act"] != act:
+			act = d["act"]
+			list.add_child(UiKit.label(Game.t("act%d" % act) if done or cur else "????????", 18, UiKit.C_NAVY, true))
+		var col := UiKit.C_INK if done else (UiKit.C_NAVY if cur else Color(0.55, 0.6, 0.6))
+		var title := ("%02d  " % (i + 1)) + (Game.t(d["id"] + "_title") if (done or cur) else "????????")
+		if d["who"] != "" and (done or cur):
+			title += "  ·  " + Game.char_name(("n_" if d.get("shift", "day") == "night" else "") + d["who"])
+		_entry(list, "[x]" if done else ("[>]" if cur else "[ ]"), title, Game.t(d["id"] + "_desc") if (done or cur) else "", col)
+		if cur:
+			var here: Control = list.get_child(list.get_child_count() - 1)
+			(func():
+				if is_instance_valid(here):
+					sc.ensure_control_visible(here)).call_deferred()
+
+
+static func main_code_known() -> bool:
+	return Game.finished or Game.directive > Quests.index_of("d9") or (Game.directive == Quests.index_of("d9") and Game.step > 1)
+
+
+static func _requests(main, list: VBoxContainer) -> void:
+	var hint := UiKit.label(Game.t("hint_side"), 15, Color(0.3, 0.38, 0.38), false, HORIZONTAL_ALIGNMENT_CENTER)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(hint)
+	for q in Quests.SIDE:
+		var night: String = "  ·  " + Game.t("request_night") if q.get("shift", "day") == "night" else ""
+		if Game.side.has(q["id"]):
+			var done: bool = Game.side[q["id"]] == Game.SIDE_DONE
+			var desc := Game.t(q["id"] + "_desc")
+			if done:
+				desc += "\n" + Game.t("perk", {"name": Game.t("perk_" + q["perk"])})
+			else:
+				for c in main.story.contexts():
+					if c["id"] == q["id"]:
+						desc += "\n▸ " + main.story.ctx_text(c)
+			_entry(list, "[x]" if done else "[>]", Game.t(q["id"] + "_title") + night, desc, UiKit.C_INK if done else UiKit.C_NAVY)
+		else:
+			var who := ""
+			if main.story.side_offered(q):
+				who = Game.char_name(q["giver"]) if Game.NAMES.has(q["giver"]) else Game.t(Quests.LABELS.get(q["giver"], ""))
+			_entry(list, "[!]" if who != "" else "[ ]", (who if who != "" else "????????") + night,
+				"" if who != "" else Game.t("request_locked"), Color(0.62, 0.45, 0.1) if who != "" else Color(0.55, 0.6, 0.6))
+
+
+static func _pages(list: VBoxContainer) -> void:
+	for i in range(1, Quests.PAGES + 1):
+		var id := "pg%d" % i
+		if Game.pages.has(id):
+			_entry(list, "%02d" % i, "", "", UiKit.C_NAVY)
+			var l := UiKit.label(Game.t(id), 17, UiKit.C_INK)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			list.add_child(l)
+		else:
+			_entry(list, "%02d" % i, Game.t("page_missing", {"n": i}), "", Color(0.55, 0.6, 0.6))
+	if Game.pages.size() >= Quests.PAGES:
+		var a := UiKit.label(Game.t("pages_all"), 17, UiKit.C_NAVY)
+		a.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		list.add_child(a)
+
+
 # ------------------------------------------------------------------ map
-static func map(main, level: Level, actors: Dictionary, target: Vector3) -> Control:
+static func map(main, level: Level, actors: Dictionary, target: Vector3, marks: Array = []) -> Control:
 	var root := _overlay(0.85)
 	var p := "res://assets/ui/map_%s.png" % level.lname
 	var tex: Texture2D = load(p) if ResourceLoader.exists(p) else null
@@ -227,6 +301,7 @@ static func map(main, level: Level, actors: Dictionary, target: Vector3) -> Cont
 	mv.level = level
 	mv.actors = actors
 	mv.target = target
+	mv.marks = marks
 	UiKit.full(mv)
 	root.add_child(mv)
 	var bk := UiKit.button(Game.t("close"), 22)
@@ -244,6 +319,7 @@ class MapView extends Control:
 	var level: Level
 	var actors := {}
 	var target := Vector3(-1, 0, -1)
+	var marks := []
 	var _t := 0.0
 
 	func _process(d: float) -> void:
@@ -259,7 +335,7 @@ class MapView extends Control:
 		var avail := size - Vector2(40, 140)
 		var sc := minf(avail.x / ww, avail.y / hh)
 		var org := (size - Vector2(ww, hh) * sc) / 2 + Vector2(0, 10)
-		draw_texture_rect(tex, Rect2(org, Vector2(ww, hh) * sc), false)
+		draw_texture_rect(tex, Rect2(org, Vector2(ww, hh) * sc), false, Color(0.62, 0.72, 1.0) if Game.shift == "night" else Color.WHITE)
 		var font := UiKit.FONT
 		# room names
 		for rm in level.data["rooms"]:
@@ -282,6 +358,14 @@ class MapView extends Control:
 			draw_circle(p, 7.0 if id == Game.active else 5.0, col)
 			if id == Game.active:
 				draw_arc(p, 12 + 3 * sin(_t * 5), 0, TAU, 24, col, 2.0, true)
+		for m in marks:
+			var q := org + Vector2(m["pos"].x, m["pos"].z) * sc
+			if m["offer"]:
+				draw_string_outline(font, q + Vector2(-4, -8), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 6, Color(0, 0, 0, 0.9))
+				draw_string(font, q + Vector2(-4, -8), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, UiKit.C_GOLD)
+			else:
+				draw_circle(q, 4.5, UiKit.C_GOLD)
+				draw_arc(q, 8.0, 0, TAU, 20, UiKit.C_GOLD, 1.5, true)
 		if target.x >= 0:
 			var tp := org + Vector2(target.x, target.z) * sc
-			draw_arc(tp, 10 + 4 * sin(_t * 6), 0, TAU, 24, UiKit.C_GOLD, 3.0, true)
+			draw_arc(tp, 10 + 4 * sin(_t * 6), 0, TAU, 24, UiKit.C_TEAL, 3.0, true)

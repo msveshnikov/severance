@@ -27,6 +27,8 @@ var hint: Label
 var arrow_target := Vector2(-1, -1)   # screen position of an off-screen target (set by main)
 var arrow_on := false
 var need_innie := ""
+var req_lbl: RichTextLabel
+var map_btn: Button
 var _t := 0.0
 
 
@@ -51,6 +53,18 @@ func _ready() -> void:
 	bp.add_child(bv)
 	add_child(bp)
 	UiKit.place(bp, Control.PRESET_TOP_LEFT, Vector2(14, 12), Vector2(250, 0))
+	# --- accepted requests (under the badge)
+	req_lbl = RichTextLabel.new()
+	req_lbl.bbcode_enabled = true
+	req_lbl.fit_content = true
+	req_lbl.scroll_active = false
+	req_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	req_lbl.add_theme_font_override("normal_font", UiKit.FONT)
+	req_lbl.add_theme_font_size_override("normal_font_size", 16)
+	req_lbl.add_theme_constant_override("outline_size", 6)
+	req_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.07, 0.06, 0.95))
+	add_child(req_lbl)
+	UiKit.place(req_lbl, Control.PRESET_TOP_LEFT, Vector2(20, 122), Vector2(270, 220))
 	# --- directive card (top-centre)
 	card = UiKit.panel(Color(0.93, 0.94, 0.91, 0.93), 12, 2, UiKit.C_NAVY)
 	# taps go through the card to the floor (targets near the top of the screen sit under it);
@@ -60,6 +74,8 @@ func _ready() -> void:
 	cv.add_theme_constant_override("separation", 2)
 	card_head = UiKit.label("", 13, UiKit.C_NAVY, true)
 	card_title = UiKit.label("", 22, UiKit.C_INK)
+	card_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	card_title.custom_minimum_size = Vector2(380, 0)
 	card_step = UiKit.label("", 16, Color(0.2, 0.3, 0.3))
 	card_step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	card_step.custom_minimum_size = Vector2(380, 0)
@@ -91,11 +107,12 @@ func _ready() -> void:
 	add_child(pb)
 	UiKit.place(pb, Control.PRESET_TOP_RIGHT, Vector2(-14, 12), Vector2(58, 54))
 	var mb := UiKit.button("▦", 22, false)
-	mb.text = "MAP"
+	mb.text = Game.t("map")
+	map_btn = mb
 	mb.add_theme_font_size_override("font_size", 15)
 	mb.pressed.connect(func(): map_pressed.emit())
 	add_child(mb)
-	UiKit.place(mb, Control.PRESET_TOP_RIGHT, Vector2(-14, 74), Vector2(58, 40))
+	UiKit.place(mb, Control.PRESET_TOP_RIGHT, Vector2(-14, 74), Vector2(78, 40))
 	mb.set_meta("map_btn", true)
 	# --- team (bottom-left)
 	team_box = HBoxContainer.new()
@@ -104,7 +121,7 @@ func _ready() -> void:
 	UiKit.place(team_box, Control.PRESET_BOTTOM_LEFT, Vector2(14, -14), Vector2(4 * 92, 96))
 	# --- USE (bottom-right)
 	use_btn = UiKit.button("", 24, true)
-	use_btn.custom_minimum_size = Vector2(230, 74)
+	use_btn.custom_minimum_size = Vector2(180, 74)
 	use_btn.pressed.connect(func(): use_pressed.emit())
 	use_btn.visible = false
 	add_child(use_btn)
@@ -151,6 +168,17 @@ func set_floor(f: String, room: String) -> void:
 	badge_room.text = room
 
 
+func set_requests(list: Array) -> void:
+	## [[title, step text], ...]: at most three are written out
+	map_btn.text = Game.t("map")
+	var t := ""
+	for i in mini(list.size(), 3):
+		t += "[color=#ffd04d]• %s[/color]\n[color=#dfe8e2]%s[/color]\n" % [list[i][0], list[i][1]]
+	if list.size() > 3:
+		t += "[color=#ffd04d]+%d[/color]" % (list.size() - 3)
+	req_lbl.text = t
+
+
 func set_directive(head: String, title: String, step: String) -> void:
 	card_head.text = head
 	card_title.text = title
@@ -171,6 +199,7 @@ func set_team(ids: Array, active: String) -> void:
 	team_btns.clear()
 	for id in ids:
 		var b := Button.new()
+		b.set_meta("innie", id)
 		b.custom_minimum_size = Vector2(84, 92)
 		b.focus_mode = Control.FOCUS_NONE
 		var on: bool = id == active
@@ -181,8 +210,10 @@ func set_team(ids: Array, active: String) -> void:
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_theme_constant_override("separation", -4)
 		var p := UiKit.portrait(id, 70)
+		if Game.shift == "night":
+			p.modulate = Color(0.62, 0.74, 1.0)
 		v.add_child(p)
-		var n := UiKit.label(Game.char_name(id).split(" ")[0], 13, Color(0.9, 0.95, 0.92), false, HORIZONTAL_ALIGNMENT_CENTER)
+		var n := UiKit.label(Game.actor_name(id).split(" ")[0], 13, Color(0.9, 0.95, 0.92), false, HORIZONTAL_ALIGNMENT_CENTER)
 		v.add_child(n)
 		b.add_child(v)
 		UiKit.full(v)
@@ -199,6 +230,7 @@ func set_use(label: String) -> void:
 	var fs := 24 if label.length() < 18 else (20 if label.length() < 26 else 17)
 	use_btn.add_theme_font_size_override("font_size", fs)
 	var w := clampf(use_btn.get_theme_font("font").get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 48, 200, minf(460, size.x * 0.45))
+	use_btn.reset_size()
 	UiKit.place(use_btn, Control.PRESET_BOTTOM_RIGHT, Vector2(-18, -18), Vector2(w, 74))
 
 

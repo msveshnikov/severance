@@ -30,7 +30,7 @@
 "                 #......#..............#................................#..........................#......#........xxxx.........#   ",
 "                 #......#..............#.............xxxxxx.............#..........................#......#.....................#   ",
 "                 #......################.............xxxxxx.............############################......#.....................#   ",
-"                 #......#...........xxx#.............xxxxxx.............#..........................#......#.....................#   ",
+"                 #......#...........xxx#.............xxxxxx.............#.......................x..#......#.....................#   ",
 "                 #......#..............#.............xxxxxx.............#..........................#......#.....................#   ",
 "                 #......#..............#.............xxxxxx.............#.....xx.....xx.....xx.....#......#.....................#   ",
 "                 #......#..............#.............xxxxxx.............#.....xx.....xx.....xx.....#......#.....................#   ",
@@ -53,42 +53,42 @@
 "                 #...........xxxxxxxx...........................................................................................#   ",
 "                 #...........xxxxxxxx...........................................................................................#   ",
 "                 #......##############################DDDD##########################DDD#############......#######################   ",
-"                 #......#....xxxxxxxx..#................................#..........................#......#                         ",
-"                 #......#..............#..............................x.#..........................#......#                         ",
-"                 #......#..............#...xx...........................#..........................#......#                         ",
-"                 #......D..............#................................#.............xxxxxx.......#......#                         ",
-"   ###############......D..............#.......................xxxx.....#..........................#......#                         ",
-"   #.............#......D..............#.......................xxxx.....#..........................#......#                         ",
-"   #............x#x.....#..............#................................#..........................#......#                         ",
-"   #.............#x.....#..............#................................#..........................#......#                         ",
-"   #.............#x.....#..............#................................#..........................#......#                         ",
-"   #.............#x.....################........xx...xx.................#..........................#......#                         ",
-"   #.............#......#..............#........xx...xx.................#..........................#......#                         ",
-"   #.............#......#..............#........xx...xx.................#..........................#......#                         ",
-"   #.............#......#..............#................................############################......#                         ",
-"   #.............#......#..............#................................#......xxxxxxxxxx......x...#......#                         ",
-"   #.............D......#..............#................................#..........................#......#                         ",
-"   #.............D......#..............#........xx...xx.................#..........................#......#                         ",
-"   #.............D......#.......xx.....#........xx...xx.................#..........................#......#                         ",
-"   #.............D......D.......xx.....#........xx...xx.......xx........#..........................#......#                         ",
-"   #.............#......D.......xx.....#......................xx........#..........................#......#                         ",
-"   #.............#......D.......xx.....#................................#..........................D......#                         ",
-"   #.............#......#.......xx.....#................................#...........xx.............D......#                         ",
-"   #.............#......#.......xx.....#................................#...........xx.............D......#                         ",
-"   #.............#......#..............#................................#..........................#......#                         ",
-"   #.............#......#..............#................................#x.........................#......#                         ",
-"   #.............#......#..............#................................#x.........................#......#                         ",
-"   #.............#......#..............#................................#..........................#......#                         ",
-"   #.............#......#..............#.x............................x.#..........................#......#                         ",
-"   ###############......#..............#................................#..........................#......#                         ",
-"                 #......############################################################################......#                         ",
-"                 #........................................................................................#                         ",
-"                 #........................................................................................#                         ",
-"                 #........................................................................................#                         ",
-"                 #........................................................................................#                         ",
-"                 #........................................................................................#                         ",
-"                 #........................................................................................#                         ",
-"                 ##########################################################################################                         ",
+"                 #......#....xxxxxxxx..#................................#..........................#......#..xx.x....xxx.xx.xxx.#   ",
+"                 #......#..............#..............................x.#..........................#......#..xx.x...............#   ",
+"                 #......#..............#...xx...........................#..........................#......#.....................#   ",
+"                 #......D..............#................................#.............xxxxxx.......#......#.....................#   ",
+"   ###############......D..............#.......................xxxx.....#..........................#......#.....................#   ",
+"   #....x........#......D..............#.......................xxxx.....#..........................#......#.....................#   ",
+"   #............x#x.....#..............#................................#..........................#......D.....................#   ",
+"   #.............#x.....#..............#................................#..........................#......D........xxxxxx.......#   ",
+"   #.............#x.....#..............#................................#..........................#......D.....................#   ",
+"   #.............#x.....################........xx...xx.................#..........................#......#.....................#   ",
+"   #.............#......#..............#........xx...xx.................#..........................#......#.....................#   ",
+"   #.............#......#..............#........xx...xx.................#..........................#......#.....................#   ",
+"   #.............#......#..............#................................############################......#.....................#   ",
+"   #.............#......#..............#................................#......xxxxxxxxxx.xx...x...#......#.....................#   ",
+"   #.............D......#..............#................................#..........................#......#.x...................#   ",
+"   #.............D......#..............#........xx...xx.................#..........................#....xx#.....................#   ",
+"   #.............D......#.......xx.....#........xx...xx.................#..........................#....xx#######################   ",
+"   #.............D......D.......xx.....#........xx...xx.......xx........#..........................#......#...xxxx.xxxx...xxxxx.#   ",
+"   #.............#......D.......xx.....#......................xx........#..........................#......#.....................#   ",
+"   #.............#......D.......xx.....#................................#..........................D......#.....................#   ",
+"   #.............#......#.......xx.....#................................#...........xx.............D......#.....................#   ",
+"   #.............#......#.......xx.....#................................#...........xx.............D......#.....................#   ",
+"   #.............#......#..............#................................#..........................#......#.....................#   ",
+"   #.............#......#..............#................................#x.........................#......#.....................#   ",
+"   #.............#......#..............#................................#x.........................#......#.....................#   ",
+"   #.............#......#..............#................................#..........................#......D.............xxx.....#   ",
+"   #.............#......#..............#.x............................x.#..........................#......D.............xxx.....#   ",
+"   ###############......#..............#................................#..........................#......D.....................#   ",
+"                 #......############################################################################......#.....................#   ",
+"                 #........................................................................................#.....................#   ",
+"                 #........................................................................................#.....................#   ",
+"                 #........................................................................................#.....................#   ",
+"                 #........................................................................................#...................x.#   ",
+"                 #........................................................................................#.....................#   ",
+"                 #........................................................................................#........xxxx.........#   ",
+"                 ################################################################################################################   ",
 "                                                                                                                                    ",
 "                                                                                                                                    ",
 "                                                                                                                                    "
@@ -106,7 +106,9 @@
 "security",
 "kitchen",
 "lobby",
-"waffle"
+"waffle",
+"records",
+"mail"
 ],
 "room_rows": [
 "                                                                                                                                    ",
@@ -156,41 +158,41 @@
 "                  AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA    ",
 "                  AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA    ",
 "                  AAAAAA                              AAAA                          AAA             AAAAAA                          ",
-"                  AAAAAA GGGGGGGGGGGGGG IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA                          ",
-"                  AAAAAA GGGGGGGGGGGGGG IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA                          ",
-"                  AAAAAA GGGGGGGGGGGGGG IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA                          ",
-"                  AAAAAAAGGGGGGGGGGGGGG IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA                          ",
-"                  AAAAAAAGGGGGGGGGGGGGG IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA                          ",
-"    LLLLLLLLLLLLL AAAAAAAGGGGGGGGGGGGGG IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA                          ",
-"    LLLLLLLLLLLLL AAAAAA GGGGGGGGGGGGGG IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA                          ",
-"    LLLLLLLLLLLLL AAAAAA GGGGGGGGGGGGGG IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA                          ",
-"    LLLLLLLLLLLLL AAAAAA GGGGGGGGGGGGGG IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA                          ",
-"    LLLLLLLLLLLLL AAAAAA                IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA                          ",
-"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA                          ",
-"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA                          ",
-"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII                            AAAAAA                          ",
-"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA                          ",
+"                  AAAAAA GGGGGGGGGGGGGG IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA NNNNNNNNNNNNNNNNNNNNN    ",
+"                  AAAAAA GGGGGGGGGGGGGG IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA NNNNNNNNNNNNNNNNNNNNN    ",
+"                  AAAAAA GGGGGGGGGGGGGG IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA NNNNNNNNNNNNNNNNNNNNN    ",
+"                  AAAAAAAGGGGGGGGGGGGGG IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA NNNNNNNNNNNNNNNNNNNNN    ",
+"                  AAAAAAAGGGGGGGGGGGGGG IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA NNNNNNNNNNNNNNNNNNNNN    ",
+"    LLLLLLLLLLLLL AAAAAAAGGGGGGGGGGGGGG IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA NNNNNNNNNNNNNNNNNNNNN    ",
+"    LLLLLLLLLLLLL AAAAAA GGGGGGGGGGGGGG IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAAANNNNNNNNNNNNNNNNNNNNN    ",
+"    LLLLLLLLLLLLL AAAAAA GGGGGGGGGGGGGG IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAAANNNNNNNNNNNNNNNNNNNNN    ",
+"    LLLLLLLLLLLLL AAAAAA GGGGGGGGGGGGGG IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAAANNNNNNNNNNNNNNNNNNNNN    ",
+"    LLLLLLLLLLLLL AAAAAA                IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA NNNNNNNNNNNNNNNNNNNNN    ",
+"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA NNNNNNNNNNNNNNNNNNNNN    ",
+"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII JJJJJJJJJJJJJJJJJJJJJJJJJJ AAAAAA NNNNNNNNNNNNNNNNNNNNN    ",
+"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII                            AAAAAA NNNNNNNNNNNNNNNNNNNNN    ",
+"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA NNNNNNNNNNNNNNNNNNNNN    ",
+"    LLLLLLLLLLLLLAAAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA NNNNNNNNNNNNNNNNNNNNN    ",
+"    LLLLLLLLLLLLLAAAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA NNNNNNNNNNNNNNNNNNNNN    ",
 "    LLLLLLLLLLLLLAAAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA                          ",
-"    LLLLLLLLLLLLLAAAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA                          ",
-"    LLLLLLLLLLLLLAAAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA                          ",
-"    LLLLLLLLLLLLLAAAAAAAAHHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA                          ",
-"    LLLLLLLLLLLLL AAAAAAAHHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA                          ",
-"    LLLLLLLLLLLLL AAAAAAAHHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKKAAAAAAA                          ",
-"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKKAAAAAAA                          ",
-"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKKAAAAAAA                          ",
-"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA                          ",
-"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA                          ",
-"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA                          ",
-"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA                          ",
-"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA                          ",
-"                  AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA                          ",
-"                  AAAAAA                                                                            AAAAAA                          ",
-"                  AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA                          ",
-"                  AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA                          ",
-"                  AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA                          ",
-"                  AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA                          ",
-"                  AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA                          ",
-"                  AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA                          ",
+"    LLLLLLLLLLLLLAAAAAAAAHHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA OOOOOOOOOOOOOOOOOOOOO    ",
+"    LLLLLLLLLLLLL AAAAAAAHHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA OOOOOOOOOOOOOOOOOOOOO    ",
+"    LLLLLLLLLLLLL AAAAAAAHHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKKAAAAAAA OOOOOOOOOOOOOOOOOOOOO    ",
+"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKKAAAAAAA OOOOOOOOOOOOOOOOOOOOO    ",
+"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKKAAAAAAA OOOOOOOOOOOOOOOOOOOOO    ",
+"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA OOOOOOOOOOOOOOOOOOOOO    ",
+"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA OOOOOOOOOOOOOOOOOOOOO    ",
+"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAA OOOOOOOOOOOOOOOOOOOOO    ",
+"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAAAOOOOOOOOOOOOOOOOOOOOO    ",
+"    LLLLLLLLLLLLL AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAAAOOOOOOOOOOOOOOOOOOOOO    ",
+"                  AAAAAA HHHHHHHHHHHHHH IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII KKKKKKKKKKKKKKKKKKKKKKKKKK AAAAAAAOOOOOOOOOOOOOOOOOOOOO    ",
+"                  AAAAAA                                                                            AAAAAA OOOOOOOOOOOOOOOOOOOOO    ",
+"                  AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA OOOOOOOOOOOOOOOOOOOOO    ",
+"                  AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA OOOOOOOOOOOOOOOOOOOOO    ",
+"                  AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA OOOOOOOOOOOOOOOOOOOOO    ",
+"                  AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA OOOOOOOOOOOOOOOOOOOOO    ",
+"                  AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA OOOOOOOOOOOOOOOOOOOOO    ",
+"                  AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA OOOOOOOOOOOOOOOOOOOOO    ",
 "                                                                                                                                    ",
 "                                                                                                                                    ",
 "                                                                                                                                    ",
@@ -389,6 +391,32 @@
 ],
 "floor": "wood_floor",
 "wall": "wall_cabin"
+},
+{
+"id": "records",
+"rects": [
+[
+53.5,
+23.5,
+64,
+31.5
+]
+],
+"floor": "carpet_blue",
+"wall": "wall_cream"
+},
+{
+"id": "mail",
+"rects": [
+[
+53.5,
+32,
+64,
+41
+]
+],
+"floor": "carpet_warm",
+"wall": "wall_green"
 }
 ],
 "props": [
@@ -502,7 +530,7 @@
 "y": 18.8,
 "yaw": 0,
 "z": 0.0,
-"id": null
+"id": "pl_mdr"
 },
 {
 "a": "plant_tall",
@@ -534,7 +562,7 @@
 "y": 5.5,
 "yaw": 0,
 "z": 2.15,
-"id": null
+"id": "clock"
 },
 {
 "a": "board_quota",
@@ -614,7 +642,7 @@
 "y": 12.25,
 "yaw": 0,
 "z": 0.0,
-"id": null
+"id": "cobel_shelf"
 },
 {
 "a": "couch",
@@ -630,7 +658,7 @@
 "y": 19.0,
 "yaw": 0,
 "z": 0.0,
-"id": null
+"id": "pl_cobel"
 },
 {
 "a": "painting_tempers",
@@ -662,7 +690,7 @@
 "y": 7.0,
 "yaw": 0,
 "z": 0.0,
-"id": null
+"id": "chime"
 },
 {
 "a": "floor_lamp",
@@ -678,7 +706,7 @@
 "y": 5.5,
 "yaw": 0,
 "z": 1.55,
-"id": null
+"id": "p_landscape"
 },
 {
 "a": "plant_tall",
@@ -854,7 +882,7 @@
 "y": 31.5,
 "yaw": 0,
 "z": 0.0,
-"id": null
+"id": "burt_table"
 },
 {
 "a": "exec_desk",
@@ -918,7 +946,7 @@
 "y": 23.5,
 "yaw": 0,
 "z": 1.55,
-"id": null
+"id": "p_barbarity"
 },
 {
 "a": "painting_massacre",
@@ -958,7 +986,7 @@
 "y": 26.5,
 "yaw": 90,
 "z": 0.0,
-"id": null
+"id": "lockers"
 },
 {
 "a": "keycard_box",
@@ -998,7 +1026,7 @@
 "y": 30.4,
 "yaw": 0,
 "z": 0.0,
-"id": null
+"id": "fridge"
 },
 {
 "a": "kitchen_table",
@@ -1062,7 +1090,7 @@
 "y": 36.5,
 "yaw": 180,
 "z": 0.0,
-"id": null
+"id": "lobby_bench"
 },
 {
 "a": "plant_tall",
@@ -1070,7 +1098,7 @@
 "y": 26.6,
 "yaw": 0,
 "z": 0.0,
-"id": null
+"id": "pl_lobby"
 },
 {
 "a": "waffle_table",
@@ -1134,7 +1162,7 @@
 "y": 20.0,
 "yaw": 0,
 "z": 1.55,
-"id": null
+"id": "p_young"
 },
 {
 "a": "painting_kier",
@@ -1150,7 +1178,7 @@
 "y": 2.0,
 "yaw": 0,
 "z": 1.55,
-"id": null
+"id": "p_tempers"
 },
 {
 "a": "water_fountain",
@@ -1158,7 +1186,7 @@
 "y": 15.0,
 "yaw": 90,
 "z": 0.0,
-"id": null
+"id": "fountain"
 },
 {
 "a": "bench",
@@ -1190,7 +1218,7 @@
 "y": 2.4,
 "yaw": 0,
 "z": 0.0,
-"id": null
+"id": "pl_hall"
 },
 {
 "a": "plant_small",
@@ -1206,7 +1234,207 @@
 "y": 36.0,
 "yaw": 90,
 "z": 1.55,
+"id": "p_massacre"
+},
+{
+"a": "filing_cabinet",
+"x": 54.6,
+"y": 24.0,
+"yaw": 0,
+"z": 0.0,
 "id": null
+},
+{
+"a": "filing_cabinet",
+"x": 55.4,
+"y": 24.0,
+"yaw": 0,
+"z": 0.0,
+"id": null
+},
+{
+"a": "filing_cabinet",
+"x": 56.2,
+"y": 24.0,
+"yaw": 0,
+"z": 0.0,
+"id": null
+},
+{
+"a": "filing_cabinet",
+"x": 57.0,
+"y": 24.0,
+"yaw": 0,
+"z": 0.0,
+"id": null
+},
+{
+"a": "bookshelf",
+"x": 59.4,
+"y": 23.8,
+"yaw": 0,
+"z": 0.0,
+"id": null
+},
+{
+"a": "bookshelf",
+"x": 61.0,
+"y": 23.8,
+"yaw": 0,
+"z": 0.0,
+"id": null
+},
+{
+"a": "bookshelf",
+"x": 62.6,
+"y": 23.8,
+"yaw": 0,
+"z": 0.0,
+"id": null
+},
+{
+"a": "security_desk",
+"x": 59.0,
+"y": 27.3,
+"yaw": 0,
+"z": 0.0,
+"id": null
+},
+{
+"a": "terminal",
+"x": 59.4,
+"y": 27.3,
+"yaw": 0,
+"z": 0.76,
+"id": "records_term"
+},
+{
+"a": "chair_office",
+"x": 59.4,
+"y": 28.6,
+"yaw": 180,
+"z": 0.0,
+"id": "seat_records"
+},
+{
+"a": "floor_lamp",
+"x": 63.4,
+"y": 30.8,
+"yaw": 0,
+"z": 0.0,
+"id": null
+},
+{
+"a": "plant_small",
+"x": 54.2,
+"y": 30.8,
+"yaw": 0,
+"z": 0.0,
+"id": null
+},
+{
+"a": "shelf_art",
+"x": 56.0,
+"y": 32.3,
+"yaw": 0,
+"z": 0.0,
+"id": null
+},
+{
+"a": "shelf_art",
+"x": 58.4,
+"y": 32.3,
+"yaw": 0,
+"z": 0.0,
+"id": "mail_slots"
+},
+{
+"a": "exec_desk",
+"x": 60.6,
+"y": 36.6,
+"yaw": 0,
+"z": 0.0,
+"id": "mail_desk"
+},
+{
+"a": "bookshelf",
+"x": 62.8,
+"y": 32.3,
+"yaw": 0,
+"z": 0.0,
+"id": null
+},
+{
+"a": "milk_crate",
+"x": 55.0,
+"y": 39.6,
+"yaw": 0,
+"z": 0.0,
+"id": null
+},
+{
+"a": "milk_crate",
+"x": 55.8,
+"y": 39.9,
+"yaw": 20,
+"z": 0.0,
+"id": null
+},
+{
+"a": "milk_crate",
+"x": 63.2,
+"y": 39.8,
+"yaw": 0,
+"z": 0.0,
+"id": null
+},
+{
+"a": "bench",
+"x": 58.5,
+"y": 40.6,
+"yaw": 180,
+"z": 0.0,
+"id": null
+},
+{
+"a": "server_rack",
+"x": 52.5,
+"y": 31.5,
+"yaw": -90,
+"z": 0.0,
+"id": "fuse_box"
+},
+{
+"a": "otc_switch",
+"x": 4.2,
+"y": 26.1,
+"yaw": 0,
+"z": 0.0,
+"id": "br_lobby"
+},
+{
+"a": "otc_switch",
+"x": 45.4,
+"y": 30.1,
+"yaw": 0,
+"z": 0.0,
+"id": "br_kitchen"
+},
+{
+"a": "otc_switch",
+"x": 61.6,
+"y": 32.2,
+"yaw": 0,
+"z": 0.0,
+"id": "br_mail"
+},
+{
+"a": "otc_switch",
+"x": 48.3,
+"y": 12.1,
+"yaw": 0,
+"z": 0.0,
+"id": "br_perp"
 }
 ],
 "markers": [
@@ -1291,6 +1519,163 @@
 "y": 2.6,
 "yaw": 0,
 "id": "map4"
+},
+{
+"k": "page",
+"x": 13.2,
+"y": 10.8,
+"yaw": 0,
+"id": "pg1"
+},
+{
+"k": "page",
+"x": 34.6,
+"y": 9.0,
+"yaw": 0,
+"id": "pg2"
+},
+{
+"k": "page",
+"x": 48.8,
+"y": 10.6,
+"yaw": 0,
+"id": "pg3"
+},
+{
+"k": "page",
+"x": 37.4,
+"y": 18.8,
+"yaw": 0,
+"id": "pg4"
+},
+{
+"k": "page",
+"x": 18.8,
+"y": 27.2,
+"yaw": 0,
+"id": "pg5"
+},
+{
+"k": "page",
+"x": 34.8,
+"y": 34.6,
+"yaw": 0,
+"id": "pg6"
+},
+{
+"k": "page",
+"x": 48.6,
+"y": 36.8,
+"yaw": 0,
+"id": "pg7"
+},
+{
+"k": "page",
+"x": 3.0,
+"y": 36.4,
+"yaw": 0,
+"id": "pg8"
+},
+{
+"k": "lost",
+"x": 21.0,
+"y": 16.6,
+"yaw": 0,
+"id": "lost1"
+},
+{
+"k": "lost",
+"x": 30.5,
+"y": 40.2,
+"yaw": 0,
+"id": "lost2"
+},
+{
+"k": "lost",
+"x": 38.0,
+"y": 36.6,
+"yaw": 0,
+"id": "lost3"
+},
+{
+"k": "lost",
+"x": 62.8,
+"y": 34.4,
+"yaw": 0,
+"id": "lost4"
+},
+{
+"k": "lost",
+"x": 26.0,
+"y": 3.0,
+"yaw": 0,
+"id": "lost5"
+},
+{
+"k": "bird",
+"x": 43.0,
+"y": 17.0,
+"yaw": 0,
+"id": "bird1"
+},
+{
+"k": "bird",
+"x": 14.0,
+"y": 31.0,
+"yaw": 0,
+"id": "bird2"
+},
+{
+"k": "bird",
+"x": 62.5,
+"y": 29.6,
+"yaw": 0,
+"id": "bird3"
+},
+{
+"k": "bird",
+"x": 22.0,
+"y": 34.0,
+"yaw": 0,
+"id": "bird4"
+},
+{
+"k": "bird",
+"x": 6.8,
+"y": 33.0,
+"yaw": 0,
+"id": "bird5"
+},
+{
+"k": "bird",
+"x": 51.6,
+"y": 12.0,
+"yaw": 0,
+"id": "bird6"
+},
+{
+"k": "night_mark",
+"x": 57.0,
+"y": 26.0,
+"yaw": 0
+},
+{
+"k": "night_helly",
+"x": 57.6,
+"y": 35.0,
+"yaw": 0
+},
+{
+"k": "night_dylan",
+"x": 44.6,
+"y": 32.4,
+"yaw": 0
+},
+{
+"k": "vending_spot",
+"x": 38.2,
+"y": 35.5,
+"yaw": -90
 }
 ],
 "doors": [
@@ -1389,6 +1774,22 @@
 "w": 1.5,
 "axis": "y",
 "lock": "waffle"
+},
+{
+"id": "d_records",
+"x": 53.25,
+"y": 27.25,
+"w": 1.5,
+"axis": "y",
+"lock": "records"
+},
+{
+"id": "d_mail",
+"x": 53.25,
+"y": 36.75,
+"w": 1.5,
+"axis": "y",
+"lock": "mail"
 }
 ],
 "routes": {
@@ -1442,6 +1843,40 @@
 [
 10.5,
 3.5
+]
+],
+"night": [
+[
+51.5,
+21.5
+],
+[
+51.5,
+3.5
+],
+[
+10.5,
+3.5
+],
+[
+10.5,
+21.5
+],
+[
+28.0,
+21.5
+],
+[
+10.5,
+21.5
+],
+[
+10.5,
+39.5
+],
+[
+51.5,
+39.5
 ]
 ]
 },
@@ -1510,6 +1945,18 @@
 "key": "waffle",
 "x": 53.0,
 "y": 8.4,
+"yaw": 90
+},
+{
+"key": "records",
+"x": 53.0,
+"y": 25.9,
+"yaw": 90
+},
+{
+"key": "mail",
+"x": 53.0,
+"y": 35.4,
 "yaw": 90
 }
 ],

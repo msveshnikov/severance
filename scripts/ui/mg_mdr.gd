@@ -16,11 +16,13 @@ var refined := 0
 var time_left := -1.0
 var file_name := ""
 var hint_lbl: Label
+var night := false         # the night shift lets the numbers go again: no colours, the bins run empty
 var idle_t := 0.0          # seconds without a correct refine: then one group glows as a hint
 
 
 func _build() -> void:
 	var fi: int = args.get("file", 0)
+	night = args.get("night", false)
 	file_name = Quests.FILES[fi % Quests.FILES.size()]
 	title_lbl.text = Game.t("mdr_title") + "  ·  " + Game.t("mdr_file", {"name": file_name})
 	if args.has("time"):
@@ -29,7 +31,7 @@ func _build() -> void:
 	v.add_theme_constant_override("separation", 6)
 	UiKit.full(v)
 	body.add_child(v)
-	hint_lbl = UiKit.label(Game.t("mdr_hint") + "\n" + Game.t("mdr_legend"), 15, Color(0.45, 0.95, 0.82, 0.75), true,
+	hint_lbl = UiKit.label(Game.t("mdr_night" if night else "mdr_hint") + "\n" + Game.t("mdr_legend"), 15, Color(0.45, 0.95, 0.82, 0.75), true,
 		HORIZONTAL_ALIGNMENT_CENTER)
 	hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(hint_lbl)
@@ -64,7 +66,7 @@ func _build() -> void:
 
 func _make_groups() -> void:
 	var n_per := 2
-	if args.get("final", false):
+	if args.get("final", false) or (night and not args.get("free", false)):
 		n_per = 3
 	elif args.has("time"):
 		n_per = 2
@@ -124,7 +126,7 @@ func _update_info() -> void:
 				n += 1
 				if g["done"]:
 					d += 1
-		(bin_bars[tmp] as ProgressBar).value = 100.0 * d / maxf(n, 1)
+		(bin_bars[tmp] as ProgressBar).value = 100.0 * (n - d if night else d) / maxf(n, 1)
 
 
 func select_group(g: int) -> void:
@@ -150,7 +152,7 @@ func _on_bin(tmp: String) -> void:
 		selected = -1
 		_update_info()
 		if refined >= total:
-			flash_info(Game.t("mdr_done"), UiKit.C_TEAL)
+			flash_info(Game.t("mdr_done_night" if night else "mdr_done"), UiKit.C_TEAL)
 			finish(true)
 	else:
 		Sfx.play("wrong", 0.8)
@@ -163,7 +165,7 @@ func _on_bin(tmp: String) -> void:
 
 func hint_group() -> int:
 	## after ~10 s without progress, show where one group hides (people on phones have no hover lens)
-	if idle_t < 10.0 or finished:
+	if idle_t < (5.0 if Game.perk("lens") else 10.0) or finished:
 		return -1
 	for gi in groups.size():
 		if not groups[gi]["done"]:
@@ -289,7 +291,7 @@ class NumberField extends Control:
 			if g >= 0 and not gd:
 				off += _offset(g, 0.35 + k * 1.3)
 				sc += 0.1 * k
-				if k > 0.05:
+				if k > 0.05 and not mg.night:
 					col = col.lerp(UiKit.TEMPER_COL[mg.groups[g]["temper"]], 0.25 * k)
 				if g == mg.selected:
 					col = Color(1, 1, 1)

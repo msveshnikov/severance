@@ -20,6 +20,7 @@ func _ready() -> void:
 		_pool.append(p)
 	for i in 2:
 		var m := AudioStreamPlayer.new()
+		m.finished.connect(_on_track_end.bind(m))
 		add_child(m)
 		_music.append(m)
 	_amb = AudioStreamPlayer.new()
@@ -51,10 +52,35 @@ func play(n: String, vol: float = 1.0, pitch: float = 1.0) -> void:
 			return
 
 
+## tracks that take turns; files that are missing are skipped, with none of them the old single loop plays
+const LISTS := {"office": ["office_day1", "office_day2"], "night": ["office_night1", "office_night2"]}
+const FALLBACK := {"night": "testing"}
+var _queue := []
+var _qi := 0
+
+
 func music(n: String, fade: float = 1.5) -> void:
 	if n == _music_name:
 		return
 	_music_name = n
+	_queue = []
+	for f in LISTS.get(n, []):
+		if _stream(f) != null:
+			_queue.append(f)
+	if _queue.is_empty():
+		_start(n if _stream(n) != null else FALLBACK.get(n, n), fade, true)
+	else:
+		_qi = (_qi + 1) % _queue.size()
+		_start(_queue[_qi], fade, _queue.size() == 1)
+
+
+func _on_track_end(p: AudioStreamPlayer) -> void:
+	if p == _music[_cur] and _queue.size() > 1:
+		_qi = (_qi + 1) % _queue.size()
+		_start(_queue[_qi], 1.0, false)
+
+
+func _start(n: String, fade: float, loop: bool) -> void:
 	var old := _music[_cur]
 	_cur = 1 - _cur
 	var nw := _music[_cur]
@@ -64,7 +90,7 @@ func music(n: String, fade: float = 1.5) -> void:
 		tw.tween_property(old, "volume_db", -60.0, fade)
 		tw.tween_callback(old.stop)
 	if s:
-		_set_loop(s)
+		_set_loop(s, loop)
 		nw.stream = s
 		nw.volume_db = -60.0
 		nw.play()
@@ -96,7 +122,7 @@ func refresh_volumes() -> void:
 	_amb.volume_db = linear_to_db(maxf(Game.sfx_vol * 0.35, 0.0001))
 
 
-func _set_loop(s: AudioStream) -> void:
+func _set_loop(s: AudioStream, on: bool = true) -> void:
 	if s is AudioStreamWAV:
 		var w := s as AudioStreamWAV
 		if w.loop_mode == AudioStreamWAV.LOOP_DISABLED:
@@ -104,6 +130,6 @@ func _set_loop(s: AudioStream) -> void:
 			w.loop_begin = 0
 			w.loop_end = int(w.get_length() * w.mix_rate)
 	elif s is AudioStreamOggVorbis:
-		(s as AudioStreamOggVorbis).loop = true
+		(s as AudioStreamOggVorbis).loop = on
 	elif s is AudioStreamMP3:
-		(s as AudioStreamMP3).loop = true
+		(s as AudioStreamMP3).loop = on

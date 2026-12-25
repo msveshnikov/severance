@@ -75,9 +75,9 @@ func _tick(delta: float) -> void:
 	if not started:
 		started = true
 		Sfx.music("jazz", 0.2)
-		t0 = Time.get_ticks_msec() / 1000.0
+		t0 = Game.clock
 	var mp := Sfx.music_pos()
-	now = mp if mp > 0.0 else Time.get_ticks_msec() / 1000.0 - t0
+	now = mp if mp > 0.0 and not Game.args.has("playtest") else Game.clock - t0
 	for n in notes:
 		if not n["hit"] and now - n["t"] > 0.18:
 			n["hit"] = true
@@ -101,7 +101,7 @@ func _tick(delta: float) -> void:
 			perfect = 0
 			good = 0
 			miss = 0
-			t0 = Time.get_ticks_msec() / 1000.0
+			t0 = Game.clock
 			Sfx.music("", 0.1)
 			started = false
 	lane_ctl.queue_redraw()
@@ -122,7 +122,7 @@ func hit(lane: int) -> void:
 		Sfx.play("tick", 0.3)
 		return
 	best["hit"] = true
-	if bd < 0.08:
+	if bd < (0.11 if Game.perk("calm") else 0.08):
 		perfect += 1
 		combo += 1
 		_judge(Game.t("dn_perfect"), UiKit.C_TEAL)

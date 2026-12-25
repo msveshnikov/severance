@@ -121,3 +121,30 @@ static func slider(v: float) -> HSlider:
 	s.custom_minimum_size = Vector2(260, 32)
 	s.focus_mode = Control.FOCUS_NONE
 	return s
+
+
+static func column(body: Control, sep: int = 10) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", sep)
+	full(v)
+	body.add_child(v)
+	return v
+
+
+static func hint(text: String, size: int = 17) -> Label:
+	var l := label(text, size, Color(0.85, 0.95, 0.9), true, HORIZONTAL_ALIGNMENT_CENTER)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+static func draw_symbol(c: CanvasItem, i: int, p: Vector2, r: float, col: Color) -> void:
+	## every department has a shape as well as a colour
+	match i:
+		0:
+			c.draw_circle(p, r, col)
+		1:
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r * 1.1), p + Vector2(r * 1.05, r * 0.8), p + Vector2(-r * 1.05, r * 0.8)]), col)
+		2:
+			c.draw_rect(Rect2(p - Vector2(r, r) * 0.88, Vector2(r, r) * 1.76), col, true)
+		3:
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r * 1.2), p + Vector2(r * 1.2, 0), p + Vector2(0, r * 1.2), p + Vector2(-r * 1.2, 0)]), col)

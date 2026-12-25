@@ -49,14 +49,16 @@ Flags: `build_props.py -- --only terminal,desk_pod --no-render`, `build_characte
 | File | Role |
 |---|---|
 | `scripts/game.gd` (autoload `Game`) | state, save/load, settings, texts, command-line flags |
-| `scripts/texts.gd` | every string, EN + RU, dialogue lines |
-| `scripts/quests.gd` | the 18 directives (steps, rewards), interactable labels |
-| `scripts/story.gd` | runs directives: NPC placement, talk/use/pickup, rewards, stealth patrols + vision cones, Graner's naps, OTC switches, the MDE party |
-| `scripts/main.gd` | camera, light, input (tap/click/WASD/pinch), level loading, transitions, effects, `--autotest`, `--tour` |
+| `scripts/texts.gd` | strings and dialogues of 2.x, EN + RU |
+| `scripts/texts_more.gd`, `scripts/texts_story.gd` | strings and dialogues of 3.0, merged over the old ones by `Game` (same key = replaced) |
+| `scripts/quests.gd` | 36 directives (`LIST`) and 12 optional requests (`SIDE`) with steps and rewards, perks, handbook pages, interactable labels |
+| `scripts/story.gd` | runs directives: NPC placement, talk/use/pickup, rewards, stealth patrols + vision cones, Graner's naps, OTC switches, day / night shifts, requests, the MDE party |
+| `scripts/main.gd` | camera, light, input (tap/click/WASD/pinch), level loading, transitions, effects, `--tour`, `--walltest` |
+| `scripts/autotest.gd`, `scripts/playtest.gd` | the two test bots |
 | `scripts/level.gd` | builds a level from glTF + layout JSON, cutaway materials, CRT/CCTV screen shaders, AStarGrid2D, doors, interactables |
 | `scripts/actor.gd` | characters: animation, path following, sitting, bubbles, selection ring |
 | `scripts/sfx.gd` (autoload `Sfx`) | sounds, music, ambience |
-| `scripts/ui/*.gd` | `ui_kit`, `hud`, `dialog`, `menus` (title/pause/settings/archive/map), minigames: `mg_mdr` (refinement), `mg_small` (compunction, printer, wellness, goats, keypad), `mg_dance` (rhythm) |
+| `scripts/ui/*.gd` | `ui_kit`, `hud`, `dialog`, `menus` (title/pause/settings/archive/map), minigames: `mg_mdr` (refinement), `mg_small` (compunction, printer, wellness, goats, keypad), `mg_dance` (rhythm), `mg_more` (mail, circuit, four tones, records, CCTV, torn paper, four names, question) |
 | `shaders/` | `cutaway` (walls melt around the player), `crt_screen`, `cctv`, `cone`, `post` |
 
 ## Test
@@ -64,27 +66,31 @@ Flags: `build_props.py -- --only terminal,desk_pod --no-render`, `build_characte
 ```
 G="/c/Users/msves/OneDrive/Рабочий стол/Godot_v4.7.2-stable_win64.exe"
 "$G" --headless --path . --import
-"$G" --path . --resolution 1280x720 -- --autotest                  # whole story, screenshots in renders/game/
-"$G" --path . --resolution 1280x720 -- --autotest --from 12        # start at directive 13 (0-based 12)
-"$G" --path . --rendering-method gl_compatibility -- --autotest --upto 3   # web/mobile renderer
-"$G" --path . -- --tour "severed:28,12,13 45,26,10"                 # screenshots of spots
+"$G" --headless --path . -- --autotest --fresh --speed 5 --sides --tag a          # whole story + all requests, 1-2 min
+"$G" --headless --path . -- --autotest --fresh --speed 5 --chaos --savefile a     # save / title / Continue at every step, wrong floors
+"$G" --path . --resolution 1280x720 --fixed-fps 12 --disable-vsync -- --autotest --shots --from n3 --upto n6   # pictures in renders/auto/
+"$G" --path . --resolution 1600x720 -- --autotest --menus --shots --mobile --from f3      # pictures of map / archive / pause
+"$G" --headless --path . -- --autotest --oldsave 9 --savefile old9 --upto n2      # a 2.x save (directive number 0..17, 18 = finished)
+"$G" --headless --path . -- --walltest
+"$G" --path . -- --tour "severed:28,12,13 45,26,10" --night                       # screenshots of spots
 ```
-Check the last line of `renders/autotest.log`: `AUTOTEST DONE fails=0 quota=100 finished=true`.
-Other flags: `--fresh` (ignore the save), `--lang en|ru`.
+Directives are named by id (`d0`..`d17`, `a*`, `n*`, `v*`, `f*`, see `scripts/quests.gd`), not by number. The last line of
+`renders/<tag>.log` must be `AUTOTEST DONE fails=0 ... finished=true`. `--savefile <name>` = a separate save file; without it
+tests never write a save. Other flags: `--fresh` (ignore the save), `--lang en|ru`.
 
 The autotest teleports and calls the story directly, and minigames solve themselves, so it proves the story
-logic, not that a person can play it. **The playtest is the real check** (`scripts/playtest.gd`): it plays the
-whole game with touch events only, like a phone (mouse emulated from touch): taps NEW GAME, follows the objective
-ring/arrow by tapping the floor along corridors, taps people and objects, taps through every dialogue on the text
-box, switches innies via the glowing portrait, and plays each minigame through its own buttons in real time.
+logic, not that a person can play it. **The playtest is the real check** (`scripts/playtest.gd`): it plays with touch
+events (or a mouse with `--mouse`): follows the objective ring/arrow by tapping the floor, taps people and objects, taps
+through every dialogue, switches innies via the portrait and plays each minigame through its own buttons.
+`--sides` also takes and finishes the requests. With `--headless --fixed-fps 30` it runs many times faster than real time and
+does not depend on the PC's load, so run it in parts side by side:
 ```
-"$G" --path . --resolution 1600x720 -- --playtest --fresh --mobile --lang ru      # ~15-20 min, whole game
-"$G" --path . --resolution 1600x720 --rendering-method gl_compatibility -- --playtest --fresh --mobile --upto 4
+"$G" --headless --fixed-fps 30 --path . --resolution 1280x720 -- --playtest --fresh --mobile --sides --upto d6 --savefile p1 --tag p1
+#  parts: ..d6 | d6..n1 | n1..d13 | d13..v4 | v4..end  (--from X --upto Y)
 ```
-Check the last line of `renders/playtest.log`: `PLAYTEST DONE fails=0 ... finished=true`; `NOTE` lines list
-UX trouble (targets under the HUD, taps that got stuck, catches). Screenshots: `renders/playtest/`.
-`--playtest` never writes the save file; `--mobile` makes the game behave as on a phone (bigger tap radius,
-closer camera, touch hints).
+Last line: `PLAYTEST DONE fails=0`; `NOTE` lines list UX trouble. **A bot cannot see**: after touching a minigame look at its
+screenshot too (the torn map was once blank white and both bots still "solved" it: a texture must be held by a member
+variable, one loaded inside `_draw()` is freed at once).
 
 ## Build and deploy
 
@@ -100,7 +106,7 @@ The web page `<title>` comes from `config/name.web` in project.godot ("Severance
 scp -o BatchMode=yes build/web/* build/android/Severance.apk store/privacy.html ubuntu@severance.lol:/var/www/severance/
 curl -sI https://severance.lol/index.pck
 ```
-Bump `version/code` + `version/name` in BOTH Android presets for every release. Keep MSAA off.
+Bump `version/code` + `version/name` in BOTH Android presets for every release. 3D MSAA is off on Android only (`msaa_3d.android=0` + the guard in `main.gd`).
 GitHub release: `"/c/Program Files/GitHub CLI/gh.exe" release create vX.Y.Z build/windows/Severance.exe build/android/Severance.apk --target master --title "Severance: Lumon Office X.Y.Z" --notes-file notes.md`.
 
 ## Google Play

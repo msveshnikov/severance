@@ -11,7 +11,17 @@ const GLOW := preload("res://assets/ui/glow.png")
 const CAM_YAW := 45.0
 const CAM_PITCH := 36.0
 const CAM_DIST := 40.0
-const STAFF := {"severed": ["milchick", "cobel", "burt", "casey", "graner"], "testing": ["keeper"]}
+const STAFF := {"severed": ["milchick", "cobel", "burt", "casey", "graner"], "testing": ["keeper"], "stacks": []}
+const STAFF_NIGHT := {"severed": ["graner"], "testing": [], "stacks": []}
+## light moods: ambient colour + energy, sun colour + energy, energy of the lamp that follows the player
+const MOODS := {
+	"day": [Color(0.78, 0.84, 0.86), 0.62, Color(1.0, 0.98, 0.95), 1.15, 0.0],
+	"testing": [Color(0.7, 0.72, 0.8), 0.45, Color(0.85, 0.9, 1.0), 0.75, 0.0],
+	"night": [Color(0.42, 0.52, 0.78), 0.42, Color(0.55, 0.68, 1.0), 0.35, 1.5],
+	"outage": [Color(0.5, 0.58, 0.62), 0.34, Color(0.8, 0.85, 0.9), 0.25, 1.2],
+	"stacks": [Color(0.72, 0.62, 0.5), 0.40, Color(1.0, 0.84, 0.62), 0.45, 1.3],
+	"party": [Color(0.78, 0.84, 0.86), 0.35, Color(1.0, 0.98, 0.95), 0.7, 0.0],
+}
 
 var world: Node3D
 var env: WorldEnvironment
@@ -33,6 +43,9 @@ var marker: MeshInstance3D
 var goal_ring: MeshInstance3D
 var fill_lights: Array[Light3D] = []
 var party_lights: Array[Light3D] = []
+var lamp: OmniLight3D
+var side_pool := []               # gold markers: [{node, bang}] reused every frame
+var mood := ""
 
 var state := "title"
 var zoom := 13.0
@@ -49,6 +62,7 @@ var _title_t := 0.0
 var _room := ""
 var _goat_t := 0.0
 var _busy_dialog := false
+var _cutting := false             # a fade is hiding the floor: no input
 
 
 func _ready() -> void:
@@ -66,7 +80,10 @@ func _ready() -> void:
 	await load_level(Game.level if Game.has_save() else "severed")
 	show_title()
 	if Game.autotest:
-		_autotest()
+		var at := preload("res://scripts/autotest.gd").new()
+		at.main = self
+		add_child(at)
+		at.run()
 	elif Game.args.has("playtest"):
 		var pt := preload("res://scripts/playtest.gd").new()
 		pt.main = self
@@ -153,6 +170,13 @@ func _build_world() -> void:
 	goal_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	goal_ring.visible = false
 	world.add_child(goal_ring)
+	lamp = OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.86, 0.66)
+	lamp.omni_range = 7.5
+	lamp.omni_attenuation = 1.2
+	lamp.light_energy = 0.0
+	lamp.visible = false
+	world.add_child(lamp)
 
 
 func _place_cam() -> void:
@@ -185,7 +209,7 @@ func _build_ui() -> void:
 	hud.switch_requested.connect(set_active)
 	hud.use_pressed.connect(_use_nearest)
 	hud.pause_pressed.connect(open_pause)
-	hud.archive_pressed.connect(open_archive)
+	hud.archive_pressed.connect(open_archive.bind("archive"))
 	hud.map_pressed.connect(open_map)
 	hover_lbl = UiKit.label("", 18, Color(0.95, 0.98, 0.96), false)
 	hover_lbl.add_theme_constant_override("outline_size", 7)
@@ -226,7 +250,8 @@ func apply_quality() -> void:
 	for l in fill_lights:
 		if is_instance_valid(l):
 			l.visible = not low
-	get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+	# Android: MSAA leaks native memory on Mali with Godot 4.7 (godotengine/godot#124258), so never there
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if Game.quality == "low" or OS.get_name() == "Android" else Viewport.MSAA_2X
 	get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if not low and RenderingServer.get_current_rendering_method() != "gl_compatibility" else Viewport.SCREEN_SPACE_AA_DISABLED
 
 
@@ -248,23 +273,12 @@ func load_level(lname: String) -> void:
 	world.add_child(level)
 	level.build(lname)
 	_add_fill_lights()
-	var e := env.environment
-	if lname == "testing":
-		e.ambient_light_color = Color(0.7, 0.72, 0.8)
-		e.ambient_light_energy = 0.45
-		sun.light_energy = 0.75
-		sun.light_color = Color(0.85, 0.9, 1.0)
-	else:
-		e.ambient_light_color = Color(0.78, 0.84, 0.86)
-		e.ambient_light_energy = 0.62
-		sun.light_energy = 1.15
-		sun.light_color = Color(1.0, 0.98, 0.95)
 	# innies
 	for id in Game.INNIES:
-		if lname == "testing" and id not in Game.unlocked:
+		if lname != "severed" and id not in Game.unlocked:
 			continue
 		_spawn(id, id)
-	for id in STAFF[lname]:
+	for id in (STAFF_NIGHT if Game.shift == "night" else STAFF)[lname]:
 		_spawn(id, id)
 	if lname == "severed":
 		var k := 0
@@ -285,14 +299,13 @@ func load_level(lname: String) -> void:
 	var p := player()
 	if p:
 		p.set_active(true)
-		var start := level.marker_pos("player_start") if (lname == "severed" and Game.directive == 0 and Game.step == 0) else Vector3.ZERO
+		var start := level.marker_pos("player_start") if (lname == "severed" and Game.directive == 0 and Game.step == 0 and not Game.finished) else Vector3.ZERO
 		if start == Vector3.ZERO:
 			var seat: Node3D = level.props_by_id.get("seat_" + Game.active)
 			start = level.nearest_walkable(seat.position + Vector3(0, 0, 0.8)) if seat else level.marker_pos("red_arrive")
 		p.global_position = level.nearest_walkable(start)
 	story.apply_world()
 	snap_camera()
-	_music_for_level()
 
 
 func _spawn(key: String, model: String) -> Actor:
@@ -318,7 +331,7 @@ func _add_fill_lights() -> void:
 			l.position = Vector3(cx, 2.4, cy)
 			l.omni_range = maxf(w, h) * 0.75
 			l.light_energy = 0.55
-			l.light_color = Color(0.92, 0.97, 1.0) if level.lname == "severed" else Color(1.0, 0.75, 0.7)
+			l.light_color = Color(0.92, 0.97, 1.0) if level.lname == "severed" else (Color(1.0, 0.75, 0.7) if level.lname == "testing" else Color(1.0, 0.8, 0.55))
 			if r["id"] in ["wellness", "waffle", "perpetual"]:
 				l.light_color = Color(1.0, 0.86, 0.66)
 			if r["id"] in ["goats"]:
@@ -348,17 +361,87 @@ func change_level(to: String, marker_kind: String) -> void:
 			continue
 		k += 1
 		var a: Actor = actors[id]
-		if to == "testing" or Game.directive >= 16:
+		if to != "severed":
 			a.stand_up()
-			a.global_position = level.nearest_walkable(arrive + Vector3((k - 2) * 0.9, 0, 1.2 if to == "severed" else (k % 2) * 1.0))
+			a.global_position = level.nearest_walkable(arrive + Vector3((k - 2) * 0.9, 0, (k % 2) * 1.0))
 	snap_camera()
-	hud.set_floor(Game.t("floor_" + to), "")
+	refresh_hud()
 	await _fade(0.0, 0.5)
-	var eid := "red_elevator" if to == "severed" else "red_elevator_up"
+	var eid: String = Story.UP.get(to, "red_elevator")
 	level.slide_elevator(eid, true)
 	Sfx.play("ding", 0.9)
-	await get_tree().create_timer(1.0).timeout
-	level.slide_elevator(eid, false)
+	level.close_later(eid)
+
+
+func change_shift(to: String, intro: String = "") -> void:
+	## five o'clock (or nine): the same bodies, the other names. The floor is rebuilt for that shift.
+	_cutting = true
+	await _fade(1.0, 0.8)
+	Sfx.play("ding", 0.9, 0.8)
+	Game.shift = to
+	await load_level("severed")
+	var p := player()
+	p.global_position = level.nearest_walkable(level.marker_pos("lobby_arrive"))
+	p.yaw_target = PI / 2
+	level.slide_elevator("elevator_main", true)
+	snap_camera()
+	refresh_hud()
+	_cutting = false
+	if intro != "":
+		dlg.play(Game.lines(intro))
+		await _fade(0.0, 0.6)
+		if dlg.active:
+			await dlg.finished
+	else:
+		await _fade(0.0, 0.6)
+	level.slide_elevator("elevator_main", false)
+
+
+func cut(change: Callable) -> void:
+	## a short black cut that hides people being moved to their places
+	_cutting = true
+	await _fade(1.0, 0.25)
+	change.call()
+	snap_camera()
+	await get_tree().process_frame
+	await _fade(0.0, 0.3)
+	_cutting = false
+
+
+func apply_light() -> void:
+	var m := "day"
+	if level.lname != "severed":
+		m = level.lname
+	elif Game.shift == "night":
+		m = "night"
+	elif story.did() == "a2" and Game.step == 0:
+		m = "outage"
+	if not party_lights.is_empty():
+		m = "party"
+	var v: Array = MOODS[m]
+	var e := env.environment
+	var low := Game.low_quality()
+	var t := 0.0 if mood == "" or state != "play" or _cutting else 0.8
+	mood = m
+	lamp.visible = v[4] > 0.0
+	for l in fill_lights:
+		if is_instance_valid(l):
+			l.visible = not low and m not in ["night", "outage"]
+	# without the extra lights (phones, web) the dark moods need a little more ambient
+	var amb: float = v[1] + (0.1 if low and v[4] > 0.0 else 0.0)
+	if t == 0.0:
+		e.ambient_light_color = v[0]
+		e.ambient_light_energy = amb
+		sun.light_color = v[2]
+		sun.light_energy = v[3]
+		lamp.light_energy = v[4]
+		return
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(e, "ambient_light_color", v[0], t)
+	tw.tween_property(e, "ambient_light_energy", amb, t)
+	tw.tween_property(sun, "light_color", v[2], t)
+	tw.tween_property(sun, "light_energy", v[3], t)
+	tw.tween_property(lamp, "light_energy", v[4], t)
 
 
 func _fade(a: float, t: float) -> void:
@@ -367,26 +450,31 @@ func _fade(a: float, t: float) -> void:
 	await tw.finished
 
 
-func _music_for_level() -> void:
+func music_for_level() -> void:
 	if state == "title":
 		Sfx.music("title")
+	elif not party_lights.is_empty():
+		return
+	elif story.stealth_on():
+		Sfx.music("tension")
 	elif level.lname == "testing":
 		Sfx.music("testing")
-	elif Game.flag("sneaking"):
-		Sfx.music("tension")
+	elif Game.shift == "night":
+		Sfx.music("night")
 	else:
 		Sfx.music("office")
-	Sfx.ambience("drone" if level.lname == "testing" else "hum")
+	Sfx.ambience("hum" if level.lname == "severed" else "drone")
 
 
 # ------------------------------------------------------------------ flow
 func show_title() -> void:
 	state = "title"
+	Game.playing = false
 	hud.visible = false
 	_close_menu_node()
 	menu = Menus.title(self)
 	menu_layer.add_child(menu)
-	_music_for_level()
+	music_for_level()
 
 
 func start_game(new: bool) -> void:
@@ -395,24 +483,25 @@ func start_game(new: bool) -> void:
 		Game.new_game()
 		await _fade(1.0, 0.4)
 		await load_level("severed")
-	elif Game.level != level.lname:
+	else:
+		# always a fresh floor: nobody keeps holding a lever or half a pose from before the title screen
 		await _fade(1.0, 0.4)
 		await load_level(Game.level)
-	else:
-		await _fade(1.0, 0.3)
-		story.apply_world()
 	state = "play"
+	Game.playing = true
+	story.acting = false
+	pending = {}
 	hud.visible = true
 	refresh_hud()
 	snap_camera()
-	_music_for_level()
+	music_for_level()
 	await _fade(0.0, 0.5)
 	hud.set_hint(Game.t("tut_move") if Game.is_mobile else Game.t("tut_move_pc"))
 	get_tree().create_timer(9.0).timeout.connect(func(): hud.set_hint(""))
 	if Game.finished:
 		hud.show_banner(Game.t("done_title"), Game.t("free_play"), 3.0)
 	elif Game.step == 0:
-		await story.begin_directive()
+		await story.begin_directive(true)
 	else:
 		refresh_hud()
 
@@ -488,17 +577,17 @@ func open_settings() -> void:
 	_open(Menus.settings(self))
 
 
-func open_archive() -> void:
+func open_archive(tab: String = "archive") -> void:
 	if state != "play":
 		return
-	_open(Menus.archive(self))
+	_open(Menus.archive(self, tab))
 
 
 func open_map() -> void:
 	if state != "play":
 		return
 	var tp = story.target_pos()
-	_open(Menus.map(self, level, actors, tp if tp != null else Vector3(-1, 0, -1)))
+	_open(Menus.map(self, level, actors, tp if tp != null else Vector3(-1, 0, -1), story.side_marks()))
 
 
 func _on_lang() -> void:
@@ -510,12 +599,15 @@ func _on_lang() -> void:
 
 
 func ui_busy() -> bool:
-	return dlg.active or mg_open != null or menu != null or state != "play" or (story != null and story.acting)
+	return dlg.active or mg_open != null or menu != null or state != "play" or _cutting or (story != null and story.acting)
 
 
 # ------------------------------------------------------------------ services for Story
 func dialog(key: String, vars: Dictionary = {}) -> void:
-	var l := Game.lines(key)
+	await play_lines(Game.lines(key), vars)
+
+
+func play_lines(l: Array, vars: Dictionary = {}) -> void:
 	if l.is_empty():
 		return
 	_busy_dialog = true
@@ -541,26 +633,40 @@ func minigame(kind: String, args: Dictionary) -> bool:
 	if p:
 		p.busy = false
 	if kind != "dance":
-		_music_for_level()
+		music_for_level()
 	return ok
 
 
 func refresh_hud() -> void:
 	if hud == null or level == null:
 		return
-	var di := Game.directive
+	var d := story.dir()
 	if Game.finished:
-		hud.set_directive(Game.t("done_title").to_upper(), Game.t("done_title"), Game.t("free_play"))
-	elif di < Quests.LIST.size():
-		var d: Dictionary = Quests.LIST[di]
-		var head := "%s %02d/%02d  ·  %s" % [Game.t("directive"), di + 1, Quests.LIST.size(), Game.t("act%d" % d["act"]).split(" · ")[0]]
+		hud.set_directive(Game.t("done_title").to_upper(), Game.t("free_play"), story.stats_text())
+	elif not d.is_empty():
+		var head := "%s %02d/%02d  ·  %s" % [Game.t("directive"), Game.directive + 1, Quests.LIST.size(), Game.t("act%d" % d["act"]).split(" · ")[0]]
 		if d["who"] != "":
-			head += "  ·  " + Game.char_name(d["who"]).to_upper()
-		hud.set_directive(head, Game.t("d%d_title" % di), story.step_text())
+			head += "  ·  " + Game.actor_name(d["who"]).to_upper()
+		hud.set_directive(head, Game.t(d["id"] + "_title"), story.step_text())
+	var req := []
+	for c in story.contexts():
+		if c["side"]:
+			req.append([Game.t(c["id"] + "_title"), story.ctx_text(c)])
+	hud.set_requests(req)
 	hud.set_quota(Game.quota)
 	hud.set_team(Game.unlocked, Game.active)
-	hud.need_innie = story.needed_innie() if story.needed_innie() != Game.active else ""
-	hud.set_floor(Game.t("floor_" + level.lname), Game.t("room_" + _room) if _room != "" else "")
+	hud.need_innie = goal_innie()
+	_show_place()
+
+
+func _show_place() -> void:
+	var f := "floor_" + level.lname
+	if Game.shift == "night" and Game.has_text(f + "_night"):
+		f += "_night"
+	var r := "room_" + _room
+	if Game.has_text(r + "_" + level.lname):
+		r += "_" + level.lname
+	hud.set_floor(Game.t(f), Game.t(r) if _room != "" else "")
 
 
 func snap_camera() -> void:
@@ -652,28 +758,64 @@ func party(on: bool) -> void:
 			l.set_meta("ph", i * PI / 2)
 			world.add_child(l)
 			party_lights.append(l)
-		env.environment.ambient_light_energy = 0.35
-	else:
-		env.environment.ambient_light_energy = 0.62
-		_music_for_level()
+	apply_light()
+	if not on:
+		music_for_level()
+
+
+func fx_stars() -> void:
+	## Rumour of Stars: a slow sky of light points under the lobby ceiling
+	var p := CPUParticles3D.new()
+	p.amount = 110
+	p.lifetime = 9.0
+	p.preprocess = 4.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(5.5, 0.9, 6.0)
+	p.gravity = Vector3.ZERO
+	p.initial_velocity_min = 0.02
+	p.initial_velocity_max = 0.08
+	p.scale_amount_min = 0.08
+	p.scale_amount_max = 0.26
+	var qm := QuadMesh.new()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = GLOW
+	m.albedo_color = Color(1.0, 0.95, 0.75)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	qm.material = m
+	p.mesh = qm
+	p.position = player().global_position + Vector3(0, 2.0, 0)
+	level.add_child(p)
+	var tw := p.create_tween()
+	tw.tween_interval(25.0)
+	tw.tween_callback(p.queue_free)
 
 
 # ------------------------------------------------------------------ input
 func set_active(id: String) -> void:
 	if id == Game.active or not actors.has(id) or id not in Game.unlocked or ui_busy():
 		return
+	make_active(id)
+	Sfx.play("switch", 0.8)
+	hud.toast(Game.t("switched", {"name": Game.actor_name(id)}))
+	refresh_hud()
+	Game.save_game()
+
+
+func make_active(id: String) -> void:
 	var old := player()
 	if old:
 		old.set_active(false)
 		old.stop()
+		if story.stealth_on():
+			old.drop_item()
 	Game.active = id
 	var p := player()
-	p.set_active(true)
+	if p:
+		p.set_active(true)
 	pending = {}
-	Sfx.play("switch", 0.8)
-	hud.toast(Game.t("switched", {"name": Game.char_name(id)}))
-	refresh_hud()
-	Game.save_game()
 
 
 func _cycle_innie() -> void:
@@ -749,29 +891,39 @@ func _pick(sp: Vector2) -> Dictionary:
 		var h := cam.unproject_position(a.global_position + Vector3(0, 1.6 if a.id != "goat" else 0.5, 0))
 		var d := Geometry2D.get_closest_point_to_segment(sp, f, h).distance_to(sp)
 		# a co-worker innie switches the player only on a direct hit: a tap on the floor beside them walks
-		if key in Game.unlocked and d > 20.0:
+		if key in Game.unlocked and d > 20.0 and not story.talk_wanted(key):
 			continue
 		if d < bd:
 			bd = d
 			best = {"kind": "actor", "id": key}
-	# the current objective wins over whoever stands next to it (Burt in front of his desk, etc.)
-	var s := story.cur_step()
-	if s.get("k") in ["use", "level"] and level.interactables.has(s["id"]) and best.get("id", "") != s.get("who", ""):
-		var c := cam.unproject_position(level.interactables[s["id"]]["pos"] + Vector3(0, 0.6, 0))
-		if c.distance_to(sp) < 60.0 * touch_k:
-			return {"kind": "use", "id": s["id"]}
+	# the objective, then a request's goal, win over whoever stands next to them (Burt in front of his desk, etc.)
+	var g := story.main_goal()
+	if g.get("kind") == "use" and level.interactables.has(g["id"]) and _use_dist(g["id"], sp) < 45.0 * touch_k:
+		return {"kind": "use", "id": g["id"]}
+	var sd := 38.0 * touch_k
+	var side := {}
+	for m in story.side_marks():
+		if m["kind"] == "use" and _use_dist(m["id"], sp) < sd:
+			sd = _use_dist(m["id"], sp)
+			side = {"kind": "use", "id": m["id"]}
+	if not side.is_empty() and not (best.get("kind") == "actor" and story.talk_wanted(best["id"])):
+		return side
 	if best.is_empty():
 		bd = 52.0
 		for id in level.interactables:
 			if not story.available(id):
 				continue
-			var it: Dictionary = level.interactables[id]
-			var c := cam.unproject_position(it["pos"] + Vector3(0, 0.6, 0))
-			var d := c.distance_to(sp)
+			var d := _use_dist(id, sp)
 			if d < bd:
 				bd = d
 				best = {"kind": "use", "id": id}
 	return best
+
+
+func _use_dist(id: String, sp: Vector2) -> float:
+	## how far a click is from a thing: things on a wall are where they are, the rest is measured at half height
+	var p: Vector3 = level.interactables[id]["pos"]
+	return cam.unproject_position(p + Vector3(0, 0.0 if p.y > 0.9 else 0.6, 0)).distance_to(sp)
 
 
 func _floor_point(sp: Vector2) -> Variant:
@@ -785,15 +937,20 @@ func _floor_point(sp: Vector2) -> Variant:
 
 func _tap(sp: Vector2) -> void:
 	var p := player()
-	if p == null or p.busy:
-		if p and p.busy and story.otc_held.values().has(Game.active):
-			return
-		if p == null or p.busy:
-			return
+	if p == null:
+		return
+	if p.busy:
+		# holding a switch: the only thing to do is to become somebody else
+		var who := _pick(sp)
+		if who.get("kind") == "actor" and who["id"] in Game.unlocked:
+			set_active(who["id"])
+		elif goal_innie() != "":
+			hud.toast(Game.t("switch_to", {"name": Game.actor_name(goal_innie())}), UiKit.C_GOLD)
+		return
 	var hit := _pick(sp)
 	if hit.get("kind") == "actor":
 		var key: String = hit["id"]
-		if key in Game.unlocked and key != Game.active:
+		if key in Game.unlocked and not story.talk_wanted(key):
 			set_active(key)
 			return
 		_go_talk(key)
@@ -803,6 +960,10 @@ func _tap(sp: Vector2) -> void:
 		return
 	var fp = _floor_point(sp)
 	if fp != null:
+		for lock in level.doors:
+			if not level.doors[lock]["open"] and fp.distance_to(level.doors[lock]["node"].position) < 1.3:
+				hud.toast(Game.t("door_locked"), UiKit.C_RED)
+				Sfx.play("wrong", 0.4)
 		pending = {}
 		p.walk_to(fp)
 		_tap_ring(level.nearest_walkable(fp))
@@ -858,18 +1019,34 @@ func _nearest_action() -> Dictionary:
 		return {}
 	var best := {}
 	var bd := 1.9
+	# what the directive or a request wants comes first; people with nothing to say, spare terminals and elevators
+	# never take the button away from GO TO GOAL (a click on them still works)
+	var g := story.main_goal()
+	var wanted := {}
+	if not g.is_empty():
+		wanted[g["id"]] = true
+	for m in story.side_marks():
+		wanted[m["id"]] = true
 	for id in level.interactables:
 		if not story.available(id):
 			continue
+		if not g.is_empty() and not wanted.has(id) and (id.begins_with("term_") or "elevator" in id or id == "stacks_up"):
+			continue
 		var it: Dictionary = level.interactables[id]
 		var d := minf(p.global_position.distance_to(it["stand"]), Vector2(p.global_position.x - it["pos"].x, p.global_position.z - it["pos"].z).length() - 0.4)
+		if d < 1.9 and wanted.has(id):
+			d -= 2.0
 		if d < bd:
 			bd = d
 			best = {"kind": "use", "id": id}
 	for key in actors:
 		if key == Game.active or (actors[key] as Actor).has_meta("statue"):
 			continue
+		if not g.is_empty() and not wanted.has(key) and not story.talk_wanted(key):
+			continue
 		var d := p.global_position.distance_to((actors[key] as Actor).global_position)
+		if d < 1.8 and wanted.has(key):
+			d -= 2.0
 		if d < minf(bd, 1.8):
 			bd = d
 			best = {"kind": "actor", "id": key}
@@ -878,15 +1055,8 @@ func _nearest_action() -> Dictionary:
 
 func goal_innie() -> String:
 	## the innie the objective needs now ("" = the current one will do)
-	var s := story.cur_step()
-	if s.get("k") == "otc" and not story.otc_held.is_empty():
-		if story.otc_held.values().has(Game.active):
-			for id in Game.unlocked:
-				if not story.otc_held.values().has(id):
-					return id
-		return ""
 	var need := story.needed_innie()
-	return need if need != Game.active else ""
+	return need if need != Game.active and need in Game.unlocked else ""
 
 
 func go_to_goal() -> void:
@@ -894,37 +1064,19 @@ func go_to_goal() -> void:
 	if ui_busy() or Game.finished:
 		return
 	var p := player()
-	if p == null or p.busy:
+	if p == null:
 		return
 	var need := goal_innie()
 	if need != "":
 		set_active(need)
 		return
-	var s := story.cur_step()
-	match s.get("k"):
-		"talk":
-			if actors.has(s["who"]):
-				_go_talk(s["who"])
-		"dance":
-			_go_talk("milchick")
-		"use", "level":
-			if level.interactables.has(s["id"]):
-				_go_use(s["id"])
-		"collect":
-			var best := ""
-			var bd := 1e9
-			for i in s["ids"]:
-				if level.interactables.has(i):
-					var d: float = p.global_position.distance_to(level.interactables[i]["pos"])
-					if d < bd:
-						bd = d
-						best = i
-			if best != "":
-				_go_use(best)
-		"otc":
-			var id := "otc_b" if story.otc_held.has("otc_a") else "otc_a"
-			if level.interactables.has(id):
-				_go_use(id)
+	if p.busy:
+		return
+	var g := story.main_goal()
+	if g.get("kind") == "talk":
+		_go_talk(g["id"])
+	elif g.get("kind") == "use":
+		_go_use(g["id"])
 
 
 func _use_nearest() -> void:
@@ -938,7 +1090,7 @@ func _use_nearest() -> void:
 		_go_use(n["id"])
 	else:
 		var key: String = n["id"]
-		if key in Game.unlocked:
+		if key in Game.unlocked and not story.talk_wanted(key):
 			set_active(key)
 		else:
 			_go_talk(key)
@@ -953,9 +1105,7 @@ func _hover(sp: Vector2) -> void:
 		txt = story.label_for(h["id"])
 	elif h.get("kind") == "actor":
 		var key: String = h["id"]
-		txt = Game.char_name((actors[key] as Actor).id)
-		if key in Game.unlocked:
-			txt += "  ⇄" if false else ""
+		txt = Game.actor_name((actors[key] as Actor).id)
 	hover_lbl.text = txt
 	hover_lbl.position = sp + Vector2(18, 10)
 	hover_lbl.visible = txt != ""
@@ -970,6 +1120,9 @@ func _process(delta: float) -> void:
 	if state == "title":
 		_title_t += delta
 		var c := Vector3(28, 0, 12.5) if level.lname == "severed" else Vector3(20, 0, 10)
+		marker.visible = false
+		goal_ring.visible = false
+		_draw_side_marks([])
 		cam_rig.position = c + Vector3(sin(_title_t * 0.12) * 5.0, 0, cos(_title_t * 0.1) * 3.0)
 		cam.size = lerpf(cam.size, 15.0, delta)
 		RenderingServer.global_shader_parameter_set("cut_center", cam_rig.position + Vector3(0, 0.9, 0))
@@ -1019,13 +1172,14 @@ func _process(delta: float) -> void:
 	var r := level.room_at(p.global_position)
 	if r != "" and r != _room:
 		_room = r
-		hud.set_floor(Game.t("floor_" + level.lname), Game.t("room_" + r))
+		_show_place()
+	lamp.position = p.global_position + Vector3(0, 2.6, 0)
 	# USE button + objective marker
 	if not ui_busy():
 		var n := _nearest_action()
 		var gi := goal_innie()
 		if gi != "" and gi in Game.unlocked:
-			hud.set_use("⇄  " + Game.char_name(gi))
+			hud.set_use("⇄  " + Game.actor_name(gi))
 		elif n.is_empty():
 			if story.target_pos() != null and not (p.moving() and not pending.is_empty()):
 				hud.set_use(Game.t("go_target"))
@@ -1035,13 +1189,13 @@ func _process(delta: float) -> void:
 			hud.set_use(story.label_for(n["id"]))
 		else:
 			var key: String = n["id"]
-			hud.set_use(Game.t("i_talk") + ": " + Game.char_name((actors[key] as Actor).id) if key not in Game.unlocked else Game.char_name(key))
+			hud.set_use((Game.t("i_talk") + ": " if key not in Game.unlocked or story.talk_wanted(key) else "⇄  ") + Game.actor_name((actors[key] as Actor).id))
 	else:
 		hud.set_use("")
 	var tp = story.target_pos()
 	if tp != null and state == "play":
 		marker.visible = true
-		marker.position = tp + Vector3(0, 2.6 + sin(Time.get_ticks_msec() * 0.004) * 0.15, 0)
+		marker.position = Vector3(tp.x, minf(tp.y, 0.4), tp.z) + Vector3(0, 2.6 + sin(Time.get_ticks_msec() * 0.004) * 0.15, 0)
 		marker.rotation.y += delta * 2.0
 		goal_ring.visible = true
 		goal_ring.position = Vector3(tp.x, 0.06, tp.z)
@@ -1056,6 +1210,7 @@ func _process(delta: float) -> void:
 		marker.visible = false
 		goal_ring.visible = false
 		hud.arrow_on = false
+	_draw_side_marks(story.side_marks())
 	# party lights
 	for l in party_lights:
 		if is_instance_valid(l):
@@ -1076,190 +1231,52 @@ func _process(delta: float) -> void:
 					g.idle_anim = ["idle", "eat", "idle"].pick_random()
 
 
-# ------------------------------------------------------------------ autotest / tour
+func _draw_side_marks(marks: Array) -> void:
+	## gold "!" over whoever has a request, gold diamonds over what the accepted requests need
+	var k := 0
+	for m in marks:
+		if m.get("far", false):
+			continue
+		if k >= side_pool.size():
+			var l := Label3D.new()
+			l.font = preload("res://assets/fonts/Rubik-Variable.ttf")
+			l.outline_size = 18
+			l.pixel_size = 0.006
+			l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			l.no_depth_test = true
+			l.modulate = Color(1.0, 0.82, 0.3)
+			l.outline_modulate = Color(0.12, 0.08, 0.0)
+			world.add_child(l)
+			side_pool.append(l)
+		var lb: Label3D = side_pool[k]
+		lb.text = "!" if m["offer"] else "•"
+		lb.font_size = 110 if m["offer"] else 170
+		lb.visible = true
+		lb.position = Vector3(m["pos"].x, 0, m["pos"].z) + Vector3(0, 2.75 + sin(Time.get_ticks_msec() * 0.004 + k) * 0.12, 0)
+		k += 1
+	for i in range(k, side_pool.size()):
+		side_pool[i].visible = false
+
+
+# ------------------------------------------------------------------ tour / walltest
 func _shot(name: String) -> void:
 	if DisplayServer.get_name() == "headless":
-		_log("shot %s (headless, skipped)" % name)
 		return
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://renders/game"))
 	img.save_png("res://renders/game/%s.png" % name)
-	_log("shot " + name)
-
-
-func _log(s: String) -> void:
-	print("AUTOTEST ", s)
-	var f := FileAccess.open("res://renders/autotest.log", FileAccess.READ_WRITE if FileAccess.file_exists("res://renders/autotest.log") else FileAccess.WRITE)
-	if f:
-		f.seek_end()
-		f.store_line(s)
 
 
 func _wait(t: float) -> void:
 	await get_tree().create_timer(t).timeout
 
 
-func _wait_idle(timeout: float = 30.0) -> void:
-	var t := 0.0
-	while (dlg.active or mg_open != null) and t < timeout:
-		await get_tree().process_frame
-		t += get_process_delta_time()
-
-
-func _autotest() -> void:
-	var fails := 0
-	if FileAccess.file_exists("res://renders/autotest.log"):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path("res://renders/autotest.log"))
-	_log("start")
-	await _wait(1.5)
-	await _shot("00_title")
-	Game.new_game()
-	await start_game(true)
-	await _wait(3.0)
-	await _shot("01_start")
-	# walk test: Mark walks to the MDR door
-	var p := player()
-	p.walk_to(Vector3(28, 0, 21.5))
-	var t := 0.0
-	while p.moving() and t < 20.0:
-		await get_tree().process_frame
-		t += get_process_delta_time()
-	_log("walk arrived=%s pos=%s" % [str(p.global_position.distance_to(Vector3(28, 0, 21.5)) < 1.0), str(p.global_position)])
-	if p.global_position.distance_to(Vector3(28, 0, 21.5)) > 1.0:
-		fails += 1
-	await _shot("02_hall")
-	if Game.args.has("from"):
-		var fr := int(Game.args["from"])
-		Game.directive = fr
-		Game.step = 0
-		Game.quota = [0, 0, 10, 15, 20, 30, 32, 38, 44, 50, 55, 60, 65, 67, 73, 78, 84, 100][fr]
-		Game.unlocked = ["mark", "dylan", "irving", "helly"]
-		if fr >= 6:
-			Game.give("book")
-		if fr >= 11:
-			Game.give("keycard")
-		if fr >= 12:
-			Game.set_flag("open_red")
-		Game.set_flag("open_od")
-		if fr >= 13 and fr <= 15:
-			await change_level("testing", "red_arrive")
-		else:
-			story.apply_world()
-		await story.begin_directive()
-	var only_upto := int(Game.args.get("upto", 99))
-	while not Game.finished and Game.directive < only_upto:
-		var di := Game.directive
-		var d: Dictionary = Quests.LIST[di]
-		if d["who"] != "" and d["who"] in Game.unlocked:
-			set_active(d["who"])
-		await _wait(0.3)
-		var guard := 0
-		while Game.directive == di and guard < 8 and not Game.finished:
-			guard += 1
-			var s := story.cur_step()
-			_log("directive %d step %d %s" % [di, Game.step, str(s)])
-			var pl := player()
-			match s.get("k"):
-				"talk":
-					var a: Actor = actors.get(s["who"])
-					if a:
-						pl.global_position = level.nearest_walkable(a.global_position + Vector3(0.9, 0, 0.9))
-						snap_camera()
-					await _wait(0.4)
-					if guard == 1:
-						await _shot("d%02d_a" % di)
-					story.on_talk(s["who"])
-				"use", "level":
-					var it: Dictionary = level.interactables.get(s["id"], {})
-					if it.is_empty():
-						_log("FAIL missing interactable " + s["id"])
-						fails += 1
-						break
-					pl.walk_to(it["stand"])
-					var tt := 0.0
-					while pl.moving() and tt < 25.0:
-						await get_tree().process_frame
-						tt += get_process_delta_time()
-					if pl.global_position.distance_to(it["stand"]) > 1.0:
-						_log("WARN walk to %s failed, teleporting" % s["id"])
-						pl.global_position = it["stand"]
-					snap_camera()
-					if guard == 1:
-						await _shot("d%02d_a" % di)
-					story.on_use(s["id"])
-					await _wait(1.2)
-					if mg_open:
-						await _shot("d%02d_mg" % di)
-				"collect":
-					for i in s["ids"]:
-						if level.interactables.has(i):
-							pl.global_position = level.interactables[i]["stand"]
-							snap_camera()
-							await _wait(0.2)
-							story.on_use(i)
-					await _shot("d%02d_a" % di)
-				"otc":
-					set_active("dylan")
-					await _wait(0.2)
-					player().global_position = level.interactables["otc_a"]["stand"]
-					story.on_use("otc_a")
-					await _wait_idle()
-					var other := "mark" if "mark" in Game.unlocked else "irving"
-					set_active(other)
-					player().global_position = level.interactables["otc_b"]["stand"]
-					snap_camera()
-					await _wait(0.5)
-					await _shot("d%02d_a" % di)
-					story.on_use("otc_b")
-				"dance":
-					var m: Actor = actors["milchick"]
-					pl.global_position = level.nearest_walkable(m.global_position + Vector3(0, 0, -1.0))
-					story.on_talk("milchick")
-					await _wait(3.5)
-					await _shot("d%02d_dance" % di)
-			var st0 := Game.step
-			var tw0 := 0.0
-			while Game.directive == di and Game.step == st0 and tw0 < 30.0:
-				await get_tree().process_frame
-				tw0 += get_process_delta_time()
-			await _wait_idle(60.0)
-			await _wait(0.6)
-			if di == 6 and guard == 1:
-				await _shot("d06_stealth")
-		if Game.directive == di and not Game.finished:
-			_log("FAIL directive %d stuck at step %d" % [di, Game.step])
-			fails += 1
-			break
-		await _wait(2.8)
-		_log("directive %d done quota=%d level=%s" % [di, int(Game.quota), level.lname])
-		if di in [0, 2, 8, 12, 13]:
-			await _shot("d%02d_done" % di)
-	await _wait(2.0)
-	await _shot("90_final")
-	open_map()
-	await _wait(0.5)
-	await _shot("91_map")
-	close_menu()
-	open_archive()
-	await _wait(0.5)
-	await _shot("92_archive")
-	close_menu()
-	open_pause()
-	await _wait(0.3)
-	await _shot("93_pause")
-	close_menu()
-	Game.set_lang("ru")
-	await _wait(0.5)
-	await _shot("94_ru")
-	Game.set_lang("en")
-	_log("AUTOTEST DONE fails=%d quota=%d finished=%s" % [fails, int(Game.quota), str(Game.finished)])
-	await _wait(0.5)
-	get_tree().quit()
-
-
 func _tour() -> void:
-	## --tour "level:x,z,zoom x,z,zoom ..." screenshots of spots (no story)
+	## --tour "level:x,z,zoom x,z,zoom ..." [--night] screenshots of spots (no story)
+	Game.finished = true
+	if Game.args.has("night"):
+		Game.shift = "night"
 	var spec: String = str(Game.args["tour"])
 	var parts := spec.split(" ", false)
 	var lname := "severed"
@@ -1286,7 +1303,7 @@ func _tour() -> void:
 
 func _walltest() -> void:
 	## --walltest: random paths and WASD pushes must never leave walkable cells
-	for lname in ["severed", "testing"]:
+	for lname in ["severed", "testing", "stacks"]:
 		var lv := Level.new()
 		world.add_child(lv)
 		lv.build(lname)

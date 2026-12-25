@@ -15,7 +15,8 @@ const TALL := ["bookshelf", "lockers", "monitor_wall", "server_rack", "vending",
 	"shelf_art", "tree_small", "water_cooler", "fireplace", "tent", "door_lock", "sink_counter", "otc_switch"]
 ## terminal -> the chair the innie sits on while using it
 const SEAT_FOR := {"term_mark": "seat_mark", "term_helly": "seat_helly", "term_dylan": "seat_dylan",
-	"term_irving": "seat_irving", "seat_break": "seat_break", "seat_wellness": "seat_wellness"}
+	"term_irving": "seat_irving", "seat_break": "seat_break", "seat_wellness": "seat_wellness",
+	"records_term": "seat_records", "vault_term": "seat_vault"}
 const DOOR_INT := {"cryo": "cryo_keypad", "otc": "otc_door"}
 
 var lname := ""
@@ -377,10 +378,16 @@ func slide_elevator(id: String, open: bool) -> void:
 		tw.tween_property(leaf, "position:x", x0 + (0.7 if side.ends_with("R") else -0.7) * (1.0 if open else 0.0), 0.8)
 
 
+func close_later(id: String) -> void:
+	await get_tree().create_timer(1.0).timeout
+	slide_elevator(id, false)
+
+
 # ------------------------------------------------------------------ interactables
 func _finish_interactable(it: Dictionary) -> void:
 	## stand point: walk out of the prop along its front until a free cell
 	var pos: Vector3 = it["pos"]
+	pos.y = 0.0                 # things on a wall (clock, boards, paintings) are used from the floor below them
 	var yaw: float = it["yaw"]
 	var front := Vector3(sin(yaw), 0, cos(yaw))
 	if it["kind"] == "door":
@@ -413,15 +420,33 @@ func _free_along(pos: Vector3, dir: Vector3, start: float) -> Vector3:
 	return nearest_walkable(pos + dir * 0.8)
 
 
-func add_pickup(id: String, pos: Vector3, asset: String) -> Node3D:
-	var n: Node3D = prop_scene(asset).instantiate()
-	n.position = pos + Vector3(0, 0.05, 0)
-	n.scale = Vector3.ONE * 1.6
+func add_pickup(id: String, pos: Vector3, asset: String, label: String, what: String) -> Node3D:
+	## something to pick up: what = "quest" (a collect step) or "page" (handbook page)
+	var n: Node3D
+	if asset == "goat":
+		n = load("res://assets/characters/goat.gltf").instantiate()
+		n.position = pos
+		n.scale = Vector3.ONE * 0.8
+		n.rotation.y = randf() * TAU
+		var ap := n.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if ap and ap.has_animation("idle"):
+			ap.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
+			ap.play("idle")
+	else:
+		n = prop_scene(asset).instantiate()
+		n.position = pos + Vector3(0, 0.05, 0)
+		n.scale = Vector3.ONE * (1.6 if asset != "keycard_box" else 1.0)
+		n.set_meta("spin", true)
 	add_child(n)
-	n.set_meta("spin", true)
-	interactables[id] = {"id": id, "node": n, "pos": pos, "yaw": 0.0, "label": "i_map", "seat": "", "kind": "pickup",
-		"stand": nearest_walkable(pos), "look": pos}
+	interactables[id] = {"id": id, "node": n, "pos": pos, "yaw": 0.0, "label": label, "seat": "", "kind": "pickup",
+		"stand": nearest_walkable(pos), "look": pos, "asset": asset, "what": what}
 	return n
+
+
+func clear_pickups() -> void:
+	for id in interactables.keys():
+		if interactables[id]["kind"] == "pickup":
+			remove_interactable(id)
 
 
 func remove_interactable(id: String) -> void:

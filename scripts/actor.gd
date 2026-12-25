@@ -7,6 +7,7 @@ signal arrived
 
 const BLOB := preload("res://assets/ui/blob.png")
 const SPEEDS := {"walk": 1.332, "run": 3.048, "sneak": 0.933}   # assets/characters/anim_speeds.json
+const SNEAK := 2.1
 
 var id := ""
 var level: Level
@@ -130,10 +131,14 @@ func walk_to(target: Vector3, run: bool = true) -> void:
 		stand_up()
 	path = level.find_path(global_position, target)
 	move_anim = "run" if run else "walk"
-	speed = 3.6 if run else 1.7
+	speed = _run_speed() if run else 1.7
 	if Game.flag("sneaking") and is_innie:
 		move_anim = "sneak"
-		speed = 1.6
+		speed = SNEAK
+
+
+func _run_speed() -> float:
+	return 4.5 if Game.perk("slippers") else 3.6
 
 
 func walk_route(pts: PackedVector3Array, walk_speed: float = 1.4) -> void:
@@ -216,10 +221,10 @@ func push(dir: Vector3, delta: float) -> void:
 	if seated:
 		stand_up()
 	path = PackedVector3Array()
-	var sp := 3.6
+	var sp := _run_speed()
 	var a := "run"
 	if Game.flag("sneaking"):
-		sp = 1.6
+		sp = SNEAK
 		a = "sneak"
 	var mv := dir * sp * delta
 	var p := global_position

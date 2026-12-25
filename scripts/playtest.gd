@@ -3,7 +3,8 @@ extends Node
 ## is a touch event (Input.parse_input_event, mouse emulated from touch like on Android) on what is on screen.
 ## The player follows the HUD: the target marker / arrow, the glowing portrait of the innie to switch to,
 ## dialogue taps, and each minigame is played through its own buttons in real time.
-## Writes renders/playtest.log; ends with "PLAYTEST DONE fails=N ...". Flags: --upto N, --mobile (default on).
+## Writes renders/<tag>.log; ends with "PLAYTEST DONE fails=N ...". Flags: --from <directive id>, --upto <directive id>, --sides
+## (also accept and finish requests), --mouse (a mouse on a PC instead of a finger), --tag <log name>, --skill 0..1.
 
 const Quests := preload("res://scripts/quests.gd")
 const STEP_TIMEOUT := 300.0
@@ -18,45 +19,58 @@ var _t_start := 0.0
 var _step_taps := 0
 var _notes := []
 var _stall := 0
+var tag := "playtest"
+var mouse := false
+var sides := false
 
 
 func run() -> void:
 	_t_start = _now()
-	var lp := "res://renders/playtest.log"
+	tag = str(Game.args.get("tag", "playtest"))
+	mouse = Game.args.has("mouse")
+	sides = Game.args.has("sides")
+	var lp := "res://renders/%s.log" % tag
 	if FileAccess.file_exists(lp):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(lp))
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://renders/playtest"))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://renders/" + tag))
 	_log("start viewport=%s window=%s mobile=%s" % [str(_vp_size()), str(DisplayServer.window_get_size()), str(Game.is_mobile)])
 	_heartbeat()
 	await _wait(1.5)
-	# title screen: tap NEW GAME
-	var nb := _find_button(main.menu, Game.t("new_game"))
-	if nb == null:
-		_fail("no New game button on the title screen")
-		return _done()
-	await tap_control(nb)
-	await _wait(1.0)
-	# a save exists -> confirm box
-	var yes := _find_button(main.menu_layer, Game.t("yes"))
-	if yes:
-		await tap_control(yes)
+	# title screen: tap NEW GAME (or CONTINUE, when the test starts in the middle)
+	if Game.args.has("from"):
+		Game.new_game()
+		Game.simulate_to(Quests.index_of(str(Game.args["from"])))
+		main.start_game(false)
+	else:
+		var nb := _find_button(main.menu, Game.t("new_game"))
+		if nb == null:
+			_fail("no New game button on the title screen")
+			return _done()
+		await tap_control(nb)
+		await _wait(1.0)
+		var yes := _find_button(main.menu_layer, Game.t("yes"))
+		if yes:
+			await tap_control(yes)
 	await _until(func(): return main.state == "play", 10.0)
 	await _wait(2.0)
 	await _shot("00_start")
-	var upto := int(Game.args.get("upto", 99))
+	var upto := Quests.index_of(str(Game.args["upto"])) if Game.args.has("upto") else 999
 	while not Game.finished and Game.directive < upto:
+		if sides and not main.story.stealth_on():
+			await _play_sides()
 		var di := Game.directive
 		var st := Game.step
 		var t0 := _now()
 		_step_taps = 0
-		var ok: bool = await _play_step()
-		var dt := _now() - t0
-		_log("d%02d s%d %-9s %5.1fs taps=%d %s" % [di, st, str(_step_kind(di, st)), dt, _step_taps, "OK" if ok else "FAIL"])
+		var ok: bool = await _play({})
+		_log("%-4s s%d %-14s %5.1fs taps=%d %s" % [Quests.LIST[di]["id"], st, _step_kind(di, st), _now() - t0, _step_taps, "OK" if ok else "FAIL"])
 		if not ok:
-			await _shot("FAIL_d%02d_s%d" % [di, st])
+			await _shot("FAIL_%s_s%d" % [Quests.LIST[di]["id"], st])
 			break
 		if Game.directive != di:
-			await _shot("d%02d_done" % di)
+			await _shot("%02d_%s" % [di, Quests.LIST[di]["id"]])
+	while main.dlg.active:
+		await _dialog()
 	await _wait(1.0)
 	_done()
 
@@ -66,7 +80,7 @@ func _heartbeat() -> void:
 	while true:
 		await _wait(30.0)
 		var p: Actor = main.player()
-		_log("   .. t=%ds d%d s%d dlg=%s mg=%s acting=%s pos=%s moving=%s" % [int(_now() - _t_start), Game.directive, Game.step,
+		_log("   .. t=%ds %s s%d dlg=%s mg=%s acting=%s pos=%s moving=%s" % [int(_now() - _t_start), main.story.did(), Game.step,
 			str(main.dlg.active), main.mg_open.title_lbl.text if main.mg_open else "-", str(main.story.acting),
 			str(p.global_position.snapped(Vector3.ONE * 0.1)) if p else "-", str(p.moving()) if p else "-"])
 
@@ -90,15 +104,64 @@ func _step_kind(di: int, st: int) -> String:
 	return "%s:%s" % [d["k"], d.get("who", d.get("id", ""))]
 
 
+# ------------------------------------------------------------------ requests
+func _play_sides() -> void:
+	for q in Quests.SIDE:
+		if q.get("level", "severed") != main.level.lname:
+			continue
+		if main.story.side_offered(q):
+			var gv: String = q["giver"]
+			var kind := "talk" if main.actors.has(gv) else "use"
+			if not main.story.find_ctx(kind, gv).is_empty():
+				continue
+			if not await _play({"q": q, "goal": {"kind": kind, "id": gv}}):
+				return
+		var guard := 0
+		while main.story.side_active(q) and guard < 6:
+			guard += 1
+			var t0 := _now()
+			var i: int = Game.side[q["id"]]
+			var c := _ctx(q["id"])
+			if c.is_empty() or main.story.step_level(c) != main.level.lname:
+				break
+			var g: Dictionary = main.story.ctx_goal(c)
+			if g.is_empty() or main.story.find_ctx(g["kind"], g["id"]).get("id", q["id"]) != q["id"]:
+				break
+			var ok: bool = await _play({"q": q, "i": i})
+			_log("   request %s s%d %5.1fs %s" % [q["id"], i, _now() - t0, "OK" if ok else "FAIL"])
+			if not ok:
+				await _shot("FAIL_%s_%d" % [q["id"], i])
+				return
+
+
+func _ctx(id: String) -> Dictionary:
+	for c in main.story.contexts():
+		if c["id"] == id:
+			return c
+	return {}
+
+
 # ------------------------------------------------------------------ one step, like a player
-func _play_step() -> bool:
+func _play(side: Dictionary) -> bool:
+	## {} = the main directive's step; {q, goal} = take the request; {q, i} = step i of the request
 	var di := Game.directive
 	var st := Game.step
 	var t0 := _now()
 	var tries := 0
-	while Game.directive == di and Game.step == st and not Game.finished:
+	while true:
+		if side.is_empty():
+			if Game.directive != di or Game.step != st or Game.finished:
+				return true
+		elif side.has("goal"):
+			if Game.side.has(side["q"]["id"]):
+				return true
+		elif Game.side[side["q"]["id"]] != side["i"]:
+			return true
+		if side.has("i") and _ctx(side["q"]["id"]).is_empty() and not main.ui_busy():
+			_note("the shift ended before request %s was finished (it can be done after the finale)" % side["q"]["id"])
+			return true
 		if _now() - t0 > STEP_TIMEOUT:
-			_fail("d%d s%d: no progress in %ds" % [di, st, int(STEP_TIMEOUT)])
+			_fail("%s s%d %s: no progress in %ds" % [main.story.did(), st, str(side), int(STEP_TIMEOUT)])
 			return false
 		if await _handle_ui():
 			continue
@@ -106,51 +169,46 @@ func _play_step() -> bool:
 			await _wait(0.2)
 			continue
 		var p: Actor = main.player()
-		var s: Dictionary = main.story.cur_step()
 		# 1. switch to the innie the HUD asks for (glowing portrait)
-		var need: String = main.story.needed_innie()
-		if s.get("k") == "otc" and not main.story.otc_held.is_empty() and main.story.otc_held.values().has(Game.active):
-			need = ""
-			for id in Game.unlocked:
-				if not main.story.otc_held.values().has(id):
-					need = id
-					break
-		if need != "" and need != Game.active:
+		var need: String = main.goal_innie() if side.is_empty() else ""
+		if side.has("i"):
+			var c := _ctx(side["q"]["id"])
+			need = main.story.step_innie(c) if not c.is_empty() else ""
+			if need == Game.active:
+				need = ""
+		if need != "":
 			var b: Button = main.hud.team_btns.get(need)
 			if b == null:
-				_fail("d%d: needs %s but no portrait button" % [di, need])
+				_fail("%s: needs %s but no portrait button" % [main.story.did(), need])
 				return false
 			await tap_control(b)
 			await _wait(0.6)
 			if Game.active != need:
 				tries += 1
 				if tries > 5:
-					_fail("d%d: tapping %s's portrait does not switch" % [di, need])
+					_fail("%s: tapping %s's portrait does not switch" % [main.story.did(), need])
 					return false
 			continue
 		# 2. the objective
-		var tp = main.story.target_pos()
+		var g: Dictionary = main.story.main_goal() if side.is_empty() else side.get("goal", {})
+		if side.has("i"):
+			g = main.story.ctx_goal(_ctx(side["q"]["id"]))
+		var tp = main.story.goal_pos(g)
 		if tp == null:
 			await _wait(0.5)
 			if _now() - t0 > 20.0:
-				_fail("d%d s%d: no objective marker" % [di, st])
+				_fail("%s s%d: no objective marker" % [main.story.did(), st])
 				return false
 			continue
-		var aim: Vector3 = tp
-		var kind := "use"
-		if s.get("k") == "talk" or s.get("k") == "dance":
-			aim = tp + Vector3(0, 0.9, 0)
-			kind = "talk"
-		else:
-			aim = tp + Vector3(0, 0.6, 0)
+		var aim: Vector3 = tp + Vector3(0, 0.9 if g["kind"] == "talk" else (0.0 if tp.y > 0.9 else 0.6), 0)
 		await _sneak_wait()
 		var sp: Vector2 = main.cam.unproject_position(aim)
 		var near: bool = p.global_position.distance_to(Vector3(tp.x, 0, tp.z)) < 9.0
 		var blocker := _ui_at(sp)
 		if _on_screen(sp, 40.0) and near and blocker == null:
 			tries += 1
-			if tries > 8:
-				_fail("d%d s%d: tapped the target %d times, nothing happened" % [di, st, tries - 1])
+			if tries > 10:
+				_fail("%s s%d: tapped %s %d times, nothing happened (at %s)" % [main.story.did(), st, str(g), tries - 1, str(p.global_position)])
 				return false
 			await tap(sp)
 			await _follow_walk()
@@ -158,7 +216,7 @@ func _play_step() -> bool:
 		else:
 			if _on_screen(sp, 40.0) and near and blocker != null:
 				ui_blocked += 1
-				_note("d%d s%d target hidden under %s" % [di, st, blocker.get_class()])
+				_note("%s s%d target hidden under %s" % [main.story.did(), st, blocker.get_class()])
 			await _hop_towards(Vector3(tp.x, 0, tp.z))
 	return true
 
@@ -197,7 +255,7 @@ func _hop_towards(goal: Vector3) -> void:
 	var who := Game.active
 	await tap(main.cam.unproject_position(best))
 	if Game.active != who:
-		_note("d%d: a floor tap switched the innie to %s" % [Game.directive, Game.active])
+		_note("%s: a floor tap switched the innie to %s" % [main.story.did(), Game.active])
 	await _follow_walk(12.0)
 	if p.global_position.distance_to(goal) > d0 - 0.3:
 		_stall += 1
@@ -232,18 +290,20 @@ func _follow_walk(limit: float = 25.0) -> void:
 
 func _sneak_wait() -> void:
 	## stealth: don't step out while a patrol is looking our way (people see the cones)
-	if main.story.patrols.is_empty():
+	if not main.story.stealth_on():
 		return
 	var t0 := _now()
 	while _now() - t0 < 6.0:
 		var p: Actor = main.player()
 		var bad := false
 		for id in main.story.patrols:
-			var a: Actor = main.actors[id]
+			var pt: Dictionary = main.story.patrols[id]
+			var a: Node3D = pt["node"]
 			var to: Vector3 = p.global_position - a.global_position
 			to.y = 0
 			var fwd := Vector3(sin(a.rotation.y), 0, cos(a.rotation.y))
-			if to.length() < 7.0 and fwd.angle_to(to) < deg_to_rad(60):
+			if to.length() < pt["range"] + 1.0 and fwd.angle_to(to) < deg_to_rad(60) \
+					and main.level.line_clear(a.global_position, p.global_position, 0.0):
 				bad = true
 		if not bad:
 			return
@@ -266,7 +326,7 @@ func _handle_ui() -> bool:
 		return true
 	if main.story._caught_lock:
 		catches += 1
-		_note("caught in d%d (%d total)" % [Game.directive, catches])
+		_note("caught in %s (%d total)" % [main.story.did(), catches])
 		await _until(func(): return not main.story._caught_lock, 20.0)
 		return true
 	return false
@@ -279,7 +339,7 @@ func _dialog() -> void:
 		await _wait(0.45)
 		if not main.dlg.active:
 			break
-		var ch: HBoxContainer = main.dlg.choices
+		var ch: BoxContainer = main.dlg.choices
 		var opts := []
 		for c in ch.get_children():
 			if c is Button and not c.is_queued_for_deletion():
@@ -318,9 +378,40 @@ func _minigame(mg: Minigame) -> void:
 			await _mg_keypad(mg)
 		elif "notes" in mg:
 			await _mg_dance(mg)
+		elif "letters" in mg:
+			await tap_control(mg.slots[mg.answer()])
+			await _wait(0.35)
+		elif "lamps" in mg:
+			await _mg_circuit(mg)
+		elif "pads" in mg:
+			await _mg_tones(mg)
+		elif "clues" in mg:
+			await _wait(1.0)
+			await tap_control(mg.btns[mg.answer])
+			await _wait(0.6)
+		elif "mons" in mg:
+			await _wait(2.5)
+			if _alive(mg):
+				await tap_control(mg.mons[mg.odd])
+		elif "art" in mg:
+			await _mg_jigsaw(mg)
+		elif "lb" in mg:
+			for id in mg.left:
+				if _alive(mg) and not mg.done_ids.has(id):
+					await tap_control(mg.lb[id])
+					await _wait(0.3)
+					await tap_control(mg.rb[id])
+					await _wait(0.4)
+		elif "ok" in mg:
+			await tap_control(mg.btns[(mg.ok + 1) % 4])      # a wrong answer first: it must not end the game
+			await _wait(0.8)
+			await tap_control(mg.btns[mg.ok])
+			await _wait(0.5)
 		else:
 			await _wait(0.5)
 	var ok: bool = is_instance_valid(mg) and mg.finished or not is_instance_valid(mg)
+	if ok and is_instance_valid(mg):
+		await _shot("mg_%s_%s" % [main.story.did(), str(mg.title_lbl.text).to_lower().replace(" ", "_").left(14).validate_filename()])
 	_log("   minigame %s %.1fs %s" % [kind, _now() - t0, "ok" if ok else "TIMEOUT"])
 	if not ok:
 		_fail("minigame %s not finished in 240s" % kind)
@@ -334,6 +425,35 @@ func _alive(mg) -> bool:
 	if not mg.has_meta("pt_t0"):
 		mg.set_meta("pt_t0", _now())
 	return _now() - float(mg.get_meta("pt_t0")) < 200.0
+
+
+func _mg_circuit(mg) -> void:
+	while _alive(mg):
+		var i: int = mg.wrong_tile()
+		if i < 0:
+			return
+		await tap(mg.board.get_global_rect().position + mg.tile_rect(i).get_center())
+		await _wait(0.12)
+
+
+func _mg_tones(mg) -> void:
+	while _alive(mg):
+		if mg.listening:
+			await main.get_tree().process_frame
+			continue
+		await tap_control(mg.pads[mg.seq[mg.pos]])
+		await _wait(0.25)
+
+
+func _mg_jigsaw(mg) -> void:
+	for i in mg.order.size():
+		if not _alive(mg):
+			return
+		if mg.order[i] != i:
+			await tap_control(mg.btns[i])
+			await _wait(0.15)
+			await tap_control(mg.btns[mg.order.find(i)])
+			await _wait(0.2)
 
 
 func _mg_mdr(mg) -> void:
@@ -421,6 +541,21 @@ func _mg_dance(mg) -> void:
 
 # ------------------------------------------------------------------ touch input
 func _touch(p: Vector2, pressed: bool) -> void:
+	if mouse:
+		var pos: Vector2 = main.get_viewport().get_final_transform() * p
+		var mv := InputEventMouseMotion.new()
+		mv.position = pos
+		mv.global_position = pos
+		mv.button_mask = 0 if pressed else MOUSE_BUTTON_MASK_LEFT
+		Input.parse_input_event(mv)
+		var m := InputEventMouseButton.new()
+		m.button_index = MOUSE_BUTTON_LEFT
+		m.position = pos
+		m.global_position = pos
+		m.pressed = pressed
+		m.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		Input.parse_input_event(m)
+		return
 	var e := InputEventScreenTouch.new()
 	e.index = 0
 	e.position = main.get_viewport().get_final_transform() * p
@@ -494,7 +629,7 @@ func _vp_size() -> Vector2:
 
 
 func _now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	return Game.clock
 
 
 func _wait(t: float) -> void:
@@ -521,12 +656,12 @@ func _shot(name: String) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	await RenderingServer.frame_post_draw
-	main.get_viewport().get_texture().get_image().save_png("res://renders/playtest/%s.png" % name)
+	main.get_viewport().get_texture().get_image().save_png("res://renders/%s/%s.png" % [tag, name])
 
 
 func _log(s: String) -> void:
 	print("PLAYTEST ", s)
-	var path := "res://renders/playtest.log"
+	var path := "res://renders/%s.log" % tag
 	var f := FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
 	if f:
 		f.seek_end()
