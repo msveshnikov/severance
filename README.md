@@ -42,7 +42,7 @@ Made with Claude Code and the game-pipeline skill: no asset was made by hand.
   and three floors built from the plans in `office_plan.py`.
 - **Godot 4.7** assembles each level at runtime from glTF + JSON, walks characters on an A* grid and melts walls
   between the camera and the player with a cutaway shader (`shaders/cutaway.gdshader`).
-- Music and sounds are synthesized by `tools/make_audio.py`; textures are painted by `tools/make_textures.py`.
+- The office music is made with Suno; the other music and the sounds are synthesized by `tools/make_audio.py`; textures are painted by `tools/make_textures.py`.
 
 Building, testing and deploying: [AGENTS.md](AGENTS.md). Design decisions: [decisions.md](decisions.md).
 

@@ -57,7 +57,7 @@ Flags: `build_props.py -- --only terminal,desk_pod --no-render`, `build_characte
 | `scripts/autotest.gd`, `scripts/playtest.gd` | the two test bots |
 | `scripts/level.gd` | builds a level from glTF + layout JSON, cutaway materials, CRT/CCTV screen shaders, AStarGrid2D, doors, interactables |
 | `scripts/actor.gd` | characters: animation, path following, sitting, bubbles, selection ring |
-| `scripts/sfx.gd` (autoload `Sfx`) | sounds, music, ambience |
+| `scripts/sfx.gd` (autoload `Sfx`) | sounds, music (`LISTS` = tracks that take turns, `TWIST` = the slower night version), ambience. `office_day1/2.ogg` were made with Suno (not by `make_audio.py`) |
 | `scripts/ui/*.gd` | `ui_kit`, `hud`, `dialog`, `menus` (title/pause/settings/archive/map), minigames: `mg_mdr` (refinement), `mg_small` (compunction, printer, wellness, goats, keypad), `mg_dance` (rhythm), `mg_more` (mail, circuit, four tones, records, CCTV, torn paper, four names, question) |
 | `shaders/` | `cutaway` (walls melt around the player), `crt_screen`, `cctv`, `cone`, `post` |
 

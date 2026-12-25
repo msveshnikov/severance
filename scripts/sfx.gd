@@ -53,16 +53,20 @@ func play(n: String, vol: float = 1.0, pitch: float = 1.0) -> void:
 
 
 ## tracks that take turns; files that are missing are skipped, with none of them the old single loop plays
-const LISTS := {"office": ["office_day1", "office_day2"], "night": ["office_night1", "office_night2"]}
+const LISTS := {"office": ["office_day1", "office_day2"], "night": ["office_day1", "office_day2"]}
+## the night shift hears the same tunes, slower, lower and quieter: [pitch, volume]
+const TWIST := {"night": [0.86, 0.75]}
 const FALLBACK := {"night": "testing"}
 var _queue := []
 var _qi := 0
+var _vol := 1.0               # of the current track, on top of the settings
 
 
 func music(n: String, fade: float = 1.5) -> void:
 	if n == _music_name:
 		return
 	_music_name = n
+	_vol = TWIST[n][1] if TWIST.has(n) else 1.0
 	_queue = []
 	for f in LISTS.get(n, []):
 		if _stream(f) != null:
@@ -92,10 +96,11 @@ func _start(n: String, fade: float, loop: bool) -> void:
 	if s:
 		_set_loop(s, loop)
 		nw.stream = s
+		nw.pitch_scale = TWIST[_music_name][0] if TWIST.has(_music_name) else 1.0
 		nw.volume_db = -60.0
 		nw.play()
 		var tw2 := create_tween()
-		tw2.tween_property(nw, "volume_db", linear_to_db(maxf(Game.music_vol * 0.8, 0.0001)), fade)
+		tw2.tween_property(nw, "volume_db", linear_to_db(maxf(Game.music_vol * 0.8 * _vol, 0.0001)), fade)
 
 
 func ambience(n: String) -> void:
@@ -118,7 +123,7 @@ func music_pos() -> float:
 
 
 func refresh_volumes() -> void:
-	_music[_cur].volume_db = linear_to_db(maxf(Game.music_vol * 0.8, 0.0001))
+	_music[_cur].volume_db = linear_to_db(maxf(Game.music_vol * 0.8 * _vol, 0.0001))
 	_amb.volume_db = linear_to_db(maxf(Game.sfx_vol * 0.35, 0.0001))
 
 

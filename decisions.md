@@ -74,3 +74,8 @@
 - **MSAA**: off on Android only (leak in Godot 4.7, godot#124258), 2x elsewhere.
 - **Length**: the bot needs 45 min of game time with instant reading and perfect puzzles; for a person that is an estimated
   1.5 h (story only) to 2-2.5 h (everything). Not measured on real people yet.
+
+## 3.0.1 (2026-12-25)
+
+- **Livelier office music** (owner's request): two Suno grooves take turns instead of the mournful piano loop. The night shift
+  hears the same tunes slower and quieter (pitch 0.86), so no extra files. Converted to OGG, the pack grows by 4.6 MB.
